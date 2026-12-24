@@ -30,23 +30,36 @@ if(typeof navigator.share==='function'){
  })
 }
 // Only accept published checkout pages. Never take a payee from a URL parameter or browser storage.
-const providers=new Map([['tribute.tg','Tribute'],['tribute.top','Tribute'],['web.tribute.tg','Tribute'],['web.tribute.top','Tribute'],['t.me','Tribute'],['boosty.to','Boosty'],['pay.cloudtips.ru','CloudTips'],['yoomoney.ru','ЮMoney'],['www.paypal.com','PayPal'],['paypal.me','PayPal'],['www.paypal.me','PayPal'],['ko-fi.com','Ko-fi'],['www.buymeacoffee.com','Buy Me a Coffee'],['buymeacoffee.com','Buy Me a Coffee'],['revolut.me','Revolut'],['donatty.com','Donatty'],['www.donationalerts.com','DonationAlerts']]);
+const providers=new Map([['tribute.tg','Tribute'],['tribute.top','Tribute'],['web.tribute.tg','Tribute'],['web.tribute.top','Tribute'],['t.me','Tribute'],['donationalerts.com','DonationAlerts'],['www.donationalerts.com','DonationAlerts'],['donationalerts.ru','DonationAlerts'],['www.donationalerts.ru','DonationAlerts']]);
 function checkout(raw){
  if(typeof raw!=='string'||!raw.startsWith('https://'))return null;
  try{
   const url=new URL(raw),name=providers.get(url.hostname);
   if(!name||url.username||url.password||url.port||url.pathname==='/'||url.hash)return null;
   if(url.hostname==='t.me'&&(!/^\/tribute(?:\/app)?\/?$/i.test(url.pathname)||!/^d[\w-]+$/i.test(url.searchParams.get('startapp')||'')))return null;
+  if(name==='DonationAlerts'&&!/^\/r\/[a-z0-9_.-]+\/?$/i.test(url.pathname))return null;
   return {url:url.href,name};
  }catch{return null}
 }
 function route(item,title,mark){
  const a=document.createElement('a');
- a.className='pay';a.href=item.url;a.target='_blank';a.rel='noopener noreferrer nofollow';
+ a.className='pay';a.dataset.service=item.name;a.href=item.url;a.target='_blank';a.rel='noopener noreferrer nofollow';
  const badge=document.createElement('span'),label=document.createElement('span'),source=document.createElement('small');
  badge.setAttribute('aria-hidden','true');badge.className='mark';badge.textContent=mark;
- label.textContent=title;source.textContent=item.name+' · '+new URL(item.url).hostname;
+ label.textContent=item.name;source.textContent=title;
  label.append(source);a.append(badge,label);return a;
+}
+function availableRoutes(config){
+ const choices=[];
+ for(const id of ['tribute','donationalerts']){
+  const ru=checkout(config?.[id]?.ru),world=checkout(config?.[id]?.world);
+  if(ru&&ru.name.toLowerCase()===id){
+   if(world?.url===ru.url)choices.push([ru,'Россия и другие страны','♥']);
+   else choices.push([ru,'Из России','₽']);
+  }
+  if(world&&world.name.toLowerCase()===id&&ru?.url!==world.url)choices.push([world,'Из-за рубежа','◎']);
+ }
+ return choices;
 }
 const slot=byId('payments');
 function paymentNote(text,muted=true){
@@ -58,14 +71,10 @@ async function loadDonations(){
  try{
   const response=await fetch('./donations.json',{cache:'no-store',credentials:'omit',redirect:'error'});
   if(!response.ok)throw Error('config unavailable');
-  const config=await response.json(),ru=checkout(config.ru),world=checkout(config.world);
-  if(!ru&&!world){slot.replaceChildren(paymentNote('Приём донатов пока не подключён. Поддержать «Вятку» можно, поделившись словом с друзьями.'));return}
+  const choices=availableRoutes(await response.json());
+  if(!choices.length){slot.replaceChildren(paymentNote('Приём донатов через Tribute и DonationAlerts пока не подключён. Вы можете поддержать «Вятку», поделившись словом с друзьями.'));return}
   const group=document.createElement('div');group.className='routes';
-  if(ru&&world&&ru.url===world.url)group.append(route(ru,'Из России и других стран','♥'));
-  else{
-   if(ru)group.append(route(ru,'Из России','₽'));
-   if(world)group.append(route(world,'Из-за рубежа','◎'));
-  }
+  for(const choice of choices)group.append(route(...choice));
   slot.replaceChildren(group,paymentNote('Сумму выберите на странице сервиса. Перед оплатой проверьте получателя, валюту и периодичность платежа.',false));
  }catch{slot.replaceChildren(paymentNote('Не удалось загрузить способы поддержки. Проверьте подключение и обновите страницу.'))}
 }

@@ -13,8 +13,8 @@ p{margin:9px 0 16px}
 .pay{display:flex;flex:1 1 232px;align-items:center;gap:12px;color:#213951;padding:17px 15px;border:2px solid #bcdff9;background:#f2faff;box-shadow:0 3px #aed7f3;border-radius:17px}
 .pay:hover{background:#e8f6ff;text-decoration:none}
 .pay .mark{display:grid;place-items:center;flex:none;color:white;background:#1689d0;width:42px;height:42px;font-size:1.4rem;font-weight:900;border-radius:14px}
-.pay:last-child:not(:only-child){border-color:#d8d1ff;background:#f6f4ff;box-shadow:0 3px #cfc5ff}
-.pay:last-child:not(:only-child) .mark{background:#7760d9}
+.pay[data-service="DonationAlerts"]{border-color:#ffd5ad;background:#fff8ef;box-shadow:0 3px #f4bd88}
+.pay[data-service="DonationAlerts"] .mark{background:#d36209}
 .pay small{display:block;color:#546881;margin-top:3px;word-break:break-word}
 .pay:after{content:"↗";font-size:1.25rem;margin-left:auto}
 #payments p{margin:14px 0 0;font-size:.92rem}
