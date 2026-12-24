@@ -22,11 +22,24 @@ function button(action,label,cls='primary',more=''){return '<button class="'+cls
 const iconBtn=(action,icon,label,cls='icon')=>button(action,ic(icon),cls,'aria-label="'+label+'" title="'+label+'"');
 const tabs={home:'Обучение',practice:'Тренировка',book:'Словарь',tasks:'Задания',user:'Профиль',settings:'Настройки'};
 function popup(html){modal.innerHTML=iconBtn('close','close','Закрыть','close icon')+html;if(!modal.open)modal.showModal();modal.scrollTop=0}
+function phoneIcon(platform){
+ const path=platform==='android'
+ ? '<path d="M.6 20a11.5 11.5 0 0 1 5.79-9.57L4.15 6.56a.53.53 0 0 1 .92-.54l2.26 3.92a11.93 11.93 0 0 1 9.34 0l2.26-3.92a.53.53 0 0 1 .92.54l-2.24 3.87A11.5 11.5 0 0 1 23.4 20H.6Z"/><g fill="white"><circle cx="7" cy="15.6" r="1.1"/><circle cx="17" cy="15.6" r="1.1"/></g>'
+ : '<path d="M17.5 1c.12 2.92-2.3 5.53-5.06 5.44C12.2 3.57 14.9 1.15 17.5 1ZM20.9 8.49c-4.1 2.35-3.6 7.41.58 9.02-.86 2.33-2.89 5.51-4.86 5.48-1.6-.02-2.34-.93-4.2-.93-1.88 0-2.78.97-4.16.94C5.85 22.95 2.4 17.42 2.4 12.64 2.4 8.66 5 6.27 8 6.27c1.72 0 3.09 1.08 4.21 1.08 1.06 0 2.88-1.2 4.57-1.17 1.68.03 3.11.76 4.12 2.31Z"/>'
+ return '<svg class="os-'+platform+'" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">'+path+'</svg>'
+}
+function phoneCard(place){
+ const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ if(standalone && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent))return '';
+ const choice=(os,label)=>button('phone:'+os,phoneIcon(os)+label,'osChoice '+os,'aria-haspopup="dialog"');
+ return '<section class="phoneCard '+place+'"><h2>Установить на телефон</h2><div class="osChoices">'+choice('android','Android')+choice('iphone','iPhone')+'</div></section>'
+}
+
 function render(scroll=false){
  regen();save();
  if(session)return renderQuiz();
  let s=state;
- root.innerHTML='<aside><button class="brand" data-act="home"><img src="logo.svg" alt="">Вятка</button><nav>'+Object.entries(tabs).map(([id,t])=>button(id,ic(id)+'<span>'+t+'</span>','nav '+(page===id?'active':''),'aria-label="'+t+'"'+(page===id?' aria-current="page"':''))).join('')+'</nav></aside><div class="shell"><header><div class="top">'+button('course',ic('vy')+'<span>Говоры<span class="lang"> Вятки</span></span>'+ic('down'),'language')+'<div class="stats">'+[['fire',streak(),'Дни подряд'],['gem',s.gems,'Кристаллы'],['heart',s.hearts,'Жизни']].map(([n,k,t])=>button(n,ic(n)+k,'counter '+n,'aria-label="'+t+' '+k+'" title="'+t+'"')).join('')+'</div></div></header><div class="layout"><main>'+({home:map,practice,book:dictionary,user:profile,tasks:tasksPage,settings}[page])()+'</main><div class="side">'+(page==='tasks'?week():taskCard())+wordCard()+'</div></div></div>';
+ root.innerHTML='<aside><button class="brand" data-act="home"><img src="logo.svg" alt="">Вятка</button><nav>'+Object.entries(tabs).map(([id,t])=>button(id,ic(id)+'<span>'+t+'</span>','nav '+(page===id?'active':''),'aria-label="'+t+'"'+(page===id?' aria-current="page"':''))).join('')+'</nav></aside><div class="shell"><header><div class="top">'+button('course',ic('vy')+'<span>Говоры<span class="lang"> Вятки</span></span>'+ic('down'),'language')+'<div class="stats">'+[['fire',streak(),'Дни подряд'],['gem',s.gems,'Кристаллы'],['heart',s.hearts,'Жизни']].map(([n,k,t])=>button(n,ic(n)+k,'counter '+n,'aria-label="'+t+' '+k+'" title="'+t+'"')).join('')+'</div></div></header><div class="layout"><main>'+(page==='home'?phoneCard('mobilePhone'):'')+({home:map,practice,book:dictionary,user:profile,tasks:tasksPage,settings}[page])()+'</main><div class="side">'+(page==='tasks'?week():taskCard())+wordCard()+(page==='home'?phoneCard('desktopPhone'):'')+'</div></div></div>';
  if(page==='book')fillDictionary();
  if(!storageOK)root.insertAdjacentHTML('beforeend','<div class="notice">Хранилище недоступно. Прогресс сохранится только до закрытия страницы.</div>');
  if(scroll)window.scrollTo(0,0);
@@ -336,6 +349,9 @@ function act(a){
 
 if(k in tabs){page=k;modal.close();if(k==='home')section=Math.min(sections.length-1,Math.floor(state.done/4));return render(true)}
  switch(k){
+ case 'phone':return phoneGuide(v);
+ case 'copyPhone':return copyPhone();
+ case 'androidPrompt':return installAndroid();
  case 'course':return showCourse();
  case 'section':section=n;page='home';modal.close();return render(true);
  case 'guide':return guide(n);

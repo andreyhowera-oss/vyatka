@@ -1,10 +1,10 @@
 const root = new URL('./', self.location.href);
 const prefix = 'vyatka:' + root.pathname + ':';
-const cacheName = prefix + '1.0.0';
+const cacheName = prefix + '1.1.0';
 const assets = ['./','app.js','course.js','icons.js','style.css','logo.svg','foxsheet.png','cardssheet.png','moresheet.png','icon-192.png','icon-180.png','icon-512.png','manifest.webmanifest','install.js'];
 const paths = assets.map(path=>new URL(path,root).href);
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(paths.map(url=>new Request(url,{cache:'reload'})))));
+  event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(paths.map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
