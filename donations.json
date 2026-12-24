@@ -1,4 +1,10 @@
 {
-  "tribute": {"ru": null, "world": null},
-  "donationalerts": {"ru": null, "world": null}
+  "tribute": {
+    "ru": null,
+    "world": null
+  },
+  "donationalerts": {
+    "ru": "https://www.donationalerts.com/r/vyatka_govorit",
+    "world": "https://www.donationalerts.com/r/vyatka_govorit"
+  }
 }
