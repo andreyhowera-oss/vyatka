@@ -1,0 +1,500 @@
+const $=s=>document.querySelector(s),root=$('#app'),modal=$('#modal');
+const day=(offset=0)=>{let d=new Date();d.setDate(d.getDate()+offset);return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')};
+const todayIndex=()=>{let [y,m,d]=day().split('-');return Date.UTC(y,m-1,d)/86400000};
+const key='vyatka-course-2';
+let state={vySaved:[],vyKnown:[],vyErrors:[],vySeen:{},first:todayIndex(),hearts:5,at:0,done:0,gems:0,history:{},chests:[],mistakes:[],saved:[],learned:[],goal:30,name:'Ученик',answers:0,correct:0},storageOK=true;
+try{const fresh=localStorage.getItem(key);
+ if(fresh)Object.assign(state,JSON.parse(fresh));
+ else{
+ const old=JSON.parse(localStorage.getItem('kyl-course-v1')||'{}');
+ for(const k of ['name','goal','first','history','gems','vyKnown','vySaved','vyErrors','vySeen'])if(old[k]!==undefined)state[k]=old[k];
+ }}catch{storageOK=false}
+let page='home',filter='Все',session=null,section=Math.min(sections.length-1,Math.floor(state.done/4)),toastDelay;
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{storageOK=false}}
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const getDay=()=>state.history[day()]??={xp:0,lessons:0,best:0,claimed:false};
+const streak=()=>{let i=getDay().lessons?0:1,n=0;while(state.history[day(-i++)]?.lessons)n++;return n};
+const dailyWord=()=>words[Math.abs(todayIndex()-state.first)%words.length];
+const toggle=(a,id,on)=>{let i=a.indexOf(id);if(on&&i<0)a.push(id);if(!on&&i>=0)a.splice(i,1)};
+function regen(){while(state.hearts<5&&Date.now()-state.at>=900000){state.hearts++;state.at+=900000}if(state.hearts===5)state.at=0}
+function toast(s){let t=$('#toast');t.textContent=s;t.className='show';clearTimeout(toastDelay);toastDelay=setTimeout(()=>t.className='',2700)}
+function button(action,label,cls='primary',more=''){return '<button class="'+cls+'" data-act="'+action+'" '+more+'>'+label+'</button>'}
+const iconBtn=(action,icon,label,cls='icon')=>button(action,ic(icon),cls,'aria-label="'+label+'" title="'+label+'"');
+const tabs={home:'Обучение',practice:'Тренировка',book:'Словарь',tasks:'Задания',user:'Профиль',settings:'Настройки'};
+function popup(html){modal.innerHTML=iconBtn('close','close','Закрыть','close icon')+html;if(!modal.open)modal.showModal();modal.scrollTop=0}
+function render(scroll=false){
+ regen();save();
+ if(session)return renderQuiz();
+ let s=state;
+ root.innerHTML='<aside><button class="brand" data-act="home"><img src="logo.svg" alt="">Вятка</button><nav>'+Object.entries(tabs).map(([id,t])=>button(id,ic(id)+'<span>'+t+'</span>','nav '+(page===id?'active':''),'aria-label="'+t+'"'+(page===id?' aria-current="page"':''))).join('')+'</nav></aside><div class="shell"><header><div class="top">'+button('course',ic('vy')+'<span>Говоры<span class="lang"> Вятки</span></span>'+ic('down'),'language')+'<div class="stats">'+[['fire',streak(),'Дни подряд'],['gem',s.gems,'Кристаллы'],['heart',s.hearts,'Жизни']].map(([n,k,t])=>button(n,ic(n)+k,'counter '+n,'aria-label="'+t+' '+k+'" title="'+t+'"')).join('')+'</div></div></header><div class="layout"><main>'+({home:map,practice,book:dictionary,user:profile,tasks:tasksPage,settings}[page])()+'</main><div class="side">'+(page==='tasks'?week():taskCard())+wordCard()+'</div></div></div>';
+ if(page==='book')fillDictionary();
+ if(!storageOK)root.insertAdjacentHTML('beforeend','<div class="notice">Хранилище недоступно. Прогресс сохранится только до закрытия страницы.</div>');
+ if(scroll)window.scrollTo(0,0);
+}
+function banner(j){
+ return '<div class="banner '+(j*4>state.done?'later':'')+'">'+embroidery+button('course','<small>Раздел '+(j+1)+ic('down')+'</small><strong>'+sections[j]+'</strong>','chapter')+iconBtn('guide:'+j,'guide','Справочник раздела','guide')+'</div>'
+}
+function map(){
+ let j=section,base=j*4;
+ let nodes=[0,1,'chest',2,3].map((n,k)=>{
+ let x=[49,34,29,36,51][k],idx=base+n;
+ let style='style="left:'+x+'%;top:'+(k*119+102)+'px"';
+ if(k===2)return '<div class="point" '+style+'>'+button('chest:'+j,ic('chest')+(state.chests.includes(j)?'<b>'+ic('check')+'</b>':''),'chest '+(state.done>=base+2&&!state.chests.includes(j)?'ready':''),'aria-label="Сундук раздела"')+'</div>';
+ let active=idx===state.done,done=idx<state.done;
+ let label=lessons[idx].title;
+ return '<div class="point" '+style+'>'+(active?button('lesson:'+idx,'Начать','start'):'')+button('lesson:'+idx,ic(active?'star':done?'check':'lock'),'node '+(active?'current':done?'done':'locked'),'title="'+label+'" aria-label="Урок '+(idx+1)+'. '+label+'"')+'</div>';
+ }).join('');
+ let path=svg('<path d="M294 102C263 150 178 181 174 340C174 450 246 523 306 578" fill="none" stroke="#e6ebf0" stroke-width="9" stroke-linecap="round" stroke-dasharray="4 19"/>','0 0 600 652').replace('<svg','<svg preserveAspectRatio="none" class="track"');
+ return banner(j)+(unlocked()&&j===sections.length-1?button('examInfo',ic('crown')+'Контрольный экзамен','examTop wide'):'')+(base<=state.done&&state.done<base+4?'<div class="nextLabel">Урок '+(state.done+1)+' · '+lessons[state.done].title+'</div>':'')+'<div class="map">'+path+'<div class="fox"><span class="speech">'+['Айда!','Баско!','Глянь-ко!','Лико!','Ходко!','Айда!','Баско!','Так-то да!'][j]+'</span>'+mascot()+'</div><div class="trees">'+trees+'</div><div class="sprout a">'+grass+'</div><div class="sprout b">'+grass+'</div><div class="sprout c">'+grass+'</div>'+nodes+'</div>'+(j<sections.length-1?button('section:'+(j+1),'Раздел '+(j+2)+' · '+sections[j+1],'outline wide'):examPanel());
+}
+function goals(){let d=getDay();return [['bolt','Наберите '+state.goal+' XP',d.xp,state.goal],['target','Пройдите 2 урока',d.lessons,2],['crown','5 верных ответов подряд',d.best,5]]}
+function taskCard(){
+ let all=goals().every(g=>g[2]>=g[3]);
+ return '<section class="card daily"><div class="between"><h2>Задания на день</h2>'+ (page==='tasks'?'':button('tasks','Все','link'))+'</div>'+goals().map(([icon,title,val,max])=>'<div class="task">'+ic(icon)+'<div><div>'+title+'</div><div class="meter"><div class="bar"><i style="width:'+Math.min(100,val/max*100)+'%"></i></div><b>'+Math.min(val,max)+' / '+max+'</b></div></div></div>').join('')+(all?(getDay().claimed?'<div class="won">Награда получена</div>':button('claim','Забрать 10 '+ic('gem'),'primary wide')):'')+'</section>';
+}
+function bookmark(w){let saved=state.vySaved.includes(w.id);return iconBtn('star:'+w.id,'save',saved?'Убрать из избранного':'В избранное','bookmark '+(saved?'marked':''))}
+function wordCard(){let w=dailyWord();return '<section class="card vday"><div class="between"><h2>Слово дня</h2>'+bookmark(w)+'</div>'+art(w)+'<h3>'+w.u+'</h3>'+w.r+'<p>'+example(w,0)+'</p></section>'}
+function tasksPage(){return '<h1>Задания</h1>'+taskCard()+'<section class="panel"><h2>Ежедневная награда</h2><p>Выполните три задания до полуночи и заберите 10 кристаллов. За каждый урок вы получаете 20 XP, за тренировку — 10 XP.</p>'+button('home','К урокам')+'</section>'}
+function week(){return '<section class="card"><h2>Последние 7 дней</h2><div class="week">'+Array.from({length:7},(_,i)=>{let d=new Date();d.setDate(d.getDate()+i-6);return '<div>'+d.toLocaleDateString('ru',{weekday:'short'})+'<span class="'+(state.history[day(i-6)]?.lessons?'on':'')+'">'+d.getDate()+'</span></div>'}).join('')+'</div></section>'}
+function profile(){
+ let xp=Object.values(state.history).reduce((a,d)=>a+d.xp,0);
+ return '<h1>Профиль</h1><div class="profile"><img src="logo.svg" alt=""><h2>'+esc(state.name)+'</h2>'+iconBtn('settings','settings','Настройки')+'</div><div class="grid">'+[['bolt',xp,'Всего XP'],['fire',streak(),'Дней подряд'],['book',state.vyKnown.length,'Слов и выражений'],['target',state.done+' / '+lessons.length,'Уроков курса']].map(([icon,v,t])=>'<div class="panel">'+ic(icon)+'<strong>'+v+'</strong>'+t+'</div>').join('')+'</div>'+examPanel()+week()+'<p>Правильных ответов за всё время — '+state.correct+' из '+state.answers+'.</p>'
+}
+function settings(){return '<h1>Настройки</h1><label>Ваше имя<input id="name" value="'+esc(state.name)+'" maxlength="24"></label><h3>Цель на день</h3><div class="chips">'+[20,30,50].map(g=>button('goal:'+g,g+' XP','chip '+(state.goal===g?'selected':''))).join('')+'</div>'+button('apply','Сохранить')+'<p>Прогресс хранится на этом устройстве в текущем браузере. Задания обновляются в полночь по местному времени.</p>'+installPanel()+button('sources','Материалы курса','link')}
+function lives(){
+ regen();
+ let minutes=Math.max(1,Math.ceil((state.at+900000-Date.now())/60000));
+ popup('<div class="big">'+ic('heart')+'</div><h2>Жизни · '+state.hearts+' из 5</h2><p>На каждом задании теряется не больше одной жизни. Если они закончатся, вы сможете завершить урок и повторить ошибки. В тренировках жизни не тратятся.</p>'+(state.hearts<5?'<p>Следующая жизнь через '+minutes+' мин. За тренировку можно вернуть одну сразу.</p>'+(state.gems>=5?button('refill','Все жизни за 5 '+ic('gem'),'primary wide'):'')+button('train:mix','Тренироваться','outline wide'):'')+(session?button('close','Продолжить','link'):''))
+}
+const norm=s=>normalize(s).replaceAll('ё','е').replace(/[-‐‑]/g,' ').replace(/\s+/g,' ').trim();
+const art=(w)=>w.pic<0?'':'<span role="img" aria-label="'+esc(w.r)+'" class="art '+(w.pic>=16?'extra':'')+'" style="background-position:'+((w.pic%4)*100/3)+'% '+(Math.floor(w.pic%16/4)*100/3)+'%"></span>';
+const mascot=(m='idle')=>'<span class="mascot '+m+'" role="img" aria-label="'+({idle:'Лисёнок из Дымкова',yes:'Лисёнок радуется',no:'Лисёнок загрустил'}[m])+'"></span>';
+const example=(w,j)=>w.examples[j].replace('_','<b>'+w.u.toLowerCase()+'</b>');
+const learnedPool=()=>words.filter(w=>w.i<=state.done||state.vyKnown.includes(w.id));
+const tip=['Рассмотрите картинки. Новое слово можно увидеть в предложении, раскрыв его в словаре.','Запоминайте слова по смыслу. Подсказка поможет вспомнить нужное значение.','Одно слово может иметь несколько значений. Обращайте внимание на ситуацию.','Попробуйте сначала ответить на вопрос сами, затем сравните варианты.','Обратите внимание, какое действие описано в предложении.','Различайте похвалу, дружеское обращение и насмешку.','Улавливайте оттенки значения по деталям разговора.','Восстановите выражения целиком. Вспомните, когда и кому так говорят.'];
+function entry(w){
+ return '<div class="entry ventry">'+(w.pic>=0?button('zoom:'+w.id,art(w),'zoom','aria-label="Увеличить рисунок"'):'')+'<details><summary><b>'+w.u+'</b>'+(state.vyKnown.includes(w.id)?'<em>✓</em>':'')+'<span>'+w.r+'</span></summary><p>'+example(w,0)+'</p><p>'+example(w,1)+'</p></details>'+bookmark(w)+'</div>'
+}
+function dictionary(){return '<h1>Словарь</h1><p>'+words.length+' слов и выражений. Нажмите на слово, чтобы прочитать примеры.</p><label class="search">'+ic('search')+'<input id="query" type="search" placeholder="Слово или значение" aria-label="Поиск"></label><div class="chips vyFilters">'+['Все','Изученные','Избранное','Ошибки'].map(f=>button('filter:'+f,f,'chip '+(f===filter?'selected':''))).join('')+'</div><div id="list"></div><p>В разных районах значения могут отличаться. Часть слов встречается и в других говорах.</p>'+button('sources','Источники словаря','link')}
+function fillDictionary(){
+ const q=norm($('#query').value),pool={'Изученные':state.vyKnown,'Избранное':state.vySaved,'Ошибки':state.vyErrors}[filter];
+ let h='';
+ lessons.forEach((l,i)=>{const a=l.words.filter(w=>(!pool||pool.includes(w.id))&&norm([w.u,w.r,l.title].join(' ')).includes(q));
+ if(a.length)h+='<div class="between vtopic"><h3>'+l.title+'</h3>'+button('train:topic:'+i,'Упражнение','link')+'</div>'+a.map(entry).join('')});
+ $('#list').innerHTML=h||'<p>'+(q?'Ничего не найдено.':filter==='Ошибки'?'Ошибок пока нет.':filter==='Избранное'?'Добавьте слова с помощью закладок.':'Завершите первый урок.')+'</p>'
+}
+function practice(){
+ return '<h1>Тренировка</h1><p>За каждую тренировку вы получите 10 XP и восстановите одну жизнь.</p>'+[
+ ['practice','Смешанная тренировка','Повторите слова из пройденных уроков и текущей темы.','mix',1],
+ ['vy','Вставьте диалектизм','Выберите подходящее слово по смыслу предложения.','context',1],
+ ['star','По картинкам','Вспомните названия предметов, блюд и животных.','image',1],
+ ['book','Письмо по памяти','Впишите слово без вариантов ответа. Букву ё можно заменить на е.','writing',1],
+ ['target','Работа над ошибками',state.vyErrors.length?'Осталось слов для повторения — '+state.vyErrors.length:'Здесь появятся слова, в которых вы ошиблись.','errors',state.vyErrors.length],
+ ['heart','Избранное',state.vySaved.length?'Сохранено слов — '+state.vySaved.length:'Добавляйте слова в избранное в словаре.','stars',state.vySaved.length]
+ ].map(([icon,title,sub,kind,ready])=>'<section class="panel exercise"><div>'+ic(icon)+'<h2>'+title+'</h2></div><p>'+sub+'</p>'+(ready?button('train:'+kind,'Начать'):'')+'</section>').join('')
+}
+function showCourse(){popup('<h2>Говоры Вятки</h2><p>'+state.done+' из '+lessons.length+' уроков · '+words.length+' слов и выражений</p>'+sections.map((s,j)=>button('section:'+j,'<small>Раздел '+(j+1)+'</small><b>'+s+'</b><span>'+Math.max(0,Math.min(4,state.done-4*j))+' / 4</span>','courseRow '+(section===j?'selected':''))).join('')+button('examInfo',ic(unlocked()?'crown':'lock')+'Контрольный экзамен','outline wide examLink'))}
+function guide(j){popup('<h2>'+sections[j]+'</h2><p>'+tip[j]+'</p>'+lessons.slice(j*4,j*4+4).map(l=>'<h3>'+l.title+'</h3>'+l.words.map(entry).join('')).join('')+button('close','Закрыть','outline wide'))}
+function start(i,kind,topic){
+ if(kind==='exam')return examInfo();
+ regen();
+ if(!kind&&i>state.done)return popup('<div class="big gray">'+ic('lock')+'</div><h2>'+lessons[i].title+'</h2><p>Сначала пройдите урок «'+lessons[state.done].title+'».</p>'+button('lesson:'+state.done,'К текущему уроку','primary wide'));
+ if(!kind&&!state.hearts)return lives();
+ let pool=kind==='topic'?lessons[topic].words:kind==='errors'?state.vyErrors.map(word):kind==='stars'?state.vySaved.map(word):kind==='image'?words.filter(w=>w.pic>=0):kind?learnedPool():lessons[i].words;
+ let a=kind?shuffle(pool.filter(Boolean)).slice(0,6):pool;
+ if(!a.length)return;
+ const queue=[];
+ function add(w,t){if(!w)return;queue.push({w,t,variant:state.vySeen[w.id]===1?0:1})}
+ if(!kind){
+ for(let j=0;j<a.length;j++){
+ const w=a[j];
+ add(w,w.pic>=0?['image','picture'][j%2]:i<8?'choose':j%2?'reverse':'choose')
+ }
+ if(i<4)add(a[2],'choose');
+ add(a[0],'pairs');
+ add(a[1],'gap');
+ add(a[2],'context');
+ add(a[3],i<4?'reverse':'truth');
+ if(i>=4)add(a[0],i>=12?'build':'spell');
+ if(i>=8)add(a[3],'type');
+ if(i>=12)add(a[1],'spell');
+ if(i>=16)add(a[0],'write');
+ if(i>=20)add(a[2],'usage');
+ if(i>=24)add(a[3],'build');
+ }else{
+ a.forEach((w,j)=>add(w,kind==='image'?(j%2?'picture':'image'):kind==='writing'?(j%2?'type':'write'):['topic','context','errors'].includes(kind)?'context':['choose','reverse','gap','truth','spell','usage'][j%6]));
+ if(a.length<3)a.forEach(w=>add(w,'type'))
+ }
+ session={i,kind,queue,items:a,total:queue.length,hits:0,combo:0,tries:0,before:state.correct,missed:[],review:[],reviewed:0,phase:'main',intro:!kind,label:kind?'Тренировка':lessons[i].title};
+ modal.close();window.scrollTo(0,0);
+ if(!kind)return renderQuiz();
+ nextQuestion()
+}
+function intro(s){
+ return '<div class="lesson"><div class="quizTop">'+iconBtn('exit','close','Выйти')+'<small>Урок '+(s.i+1)+' из '+lessons.length+'</small></div><section class="quiz intro"><h1>'+s.label+'</h1><p>Запомните четыре слова. Нажмите на любое, чтобы посмотреть примеры.</p>'+s.items.map(entry).join('')+'</section><footer><div><span>'+s.total+' заданий</span>'+button('begin','Начать урок')+'</div></footer></div>'
+}
+function nextQuestion(){
+ const s=session;
+ if(!s.queue.length&&s.kind==='exam')return examFinish(s);
+ if(!s.queue.length&&s.phase==='main'&&s.review.length){
+ s.phase='review';s.queue=shuffle(s.review);s.review=[];
+ }
+ if(!s.queue.length)return finish();
+ const q=s.queue.shift(),{w,t}=q;
+ Object.assign(s,{q,choice:null,built:[],feedback:null,input:'',help:false,failed:false,blocked:[],left:null,right:null,pairs:[],mood:'idle',message:'',pairErrors:[],pairBad:[],lockedTokens:0});
+ let pool=lessons[w.i].words.filter(x=>x!==w);
+ if(t==='picture')pool=words.filter(x=>x!==w&&x.pic>=0);
+ s.opts=shuffle([w,...shuffle(pool).slice(0,w.i<8||t==='picture'?2:3)]);
+ if(t==='truth')s.claim=Math.random()<.5?w:shuffle(pool)[0];
+ if(t==='pairs'){s.l=shuffle(lessons[w.i].words);s.r=shuffle(s.l)}
+ if(t==='gap'){
+ let arr=[...w.u.toLowerCase()],pos=shuffle(arr.map((c,i)=>/[а-яё]/i.test(c)?i:-1).filter(i=>i>0))[0];
+ s.letter=arr[pos];arr[pos]='＿';s.mask=arr.join('');s.letters=shuffle([s.letter,...shuffle([...'аоиеызлмрнсткпвд'].filter(c=>c!==s.letter)).slice(0,3)])
+ }
+ if(t==='spell'||t==='build'){
+ let parts=w.u.toLowerCase().split(' ');
+ if(t==='spell')parts=[...w.u.toLowerCase()];
+ else if(parts.length<2){
+ let full=w.examples[q.variant].replace('_',w.u.toLowerCase()).split(/\s+/);
+ let index=full.findIndex(x=>x.includes(w.u.toLowerCase()));
+ let size=Math.min(full.length,6),from=Math.max(0,Math.min(index-2,full.length-size));
+ parts=full.slice(from,from+size);s.leading=full.slice(0,from).join(' ');s.trailing=full.slice(from+size).join(' ');
+ }else{s.leading='';s.trailing=''}
+ s.parts=parts;s.tokens=shuffle(parts);
+ if(s.tokens.join('')===s.parts.join(''))s.tokens.push(s.tokens.shift())
+ }
+ renderQuiz();window.scrollTo(0,0)
+}
+const titles={choose:'Что значит это слово?',reverse:'Как говорят на Вятке?',image:'Что на картинке?',picture:'Выберите картинку',type:'Напишите по-вятски',write:'Впишите диалектизм',pairs:'Найдите пары',gap:'Вставьте букву',build:'Соберите фразу',context:'Вставьте диалектизм',spell:'Соберите слово',truth:'Верно ли значение?',usage:'Где подходит это слово?'};
+function ready(s){
+ let t=s.q.t;
+ if(['write','type'].includes(t))return !!s.input.trim();
+ if(['build','spell'].includes(t))return s.built.length===s.parts.length;
+ if(t==='pairs')return false;
+ return s.choice!==null
+}
+function renderQuiz(){
+ let s=session;if(s.finished)return;
+ if(s.intro){root.innerHTML=intro(s);return}
+ let {q:{w,t,variant},feedback:f}=s, html='',prompt='',review=s.phase==='review';
+ let option=(id,txt)=>button('pick:'+id,txt,'answer '+(s.choice===id?'selected ':'')+(s.blocked.includes(id)?'bad':''),s.blocked.includes(id)||f?'disabled':'');
+ if(['choose','reverse','picture','image','usage'].includes(t)){
+ prompt=t==='image'?art(w):t==='reverse'?w.r:w.u;
+ html='<div class="options '+t+'">'+s.opts.map((a,j)=>option(a.id,t==='picture'?art(a):'<small>'+(j+1)+'</small>'+(t==='choose'?a.r:t==='usage'?a.examples[variant].replace('_','___'):a.u))).join('')+'</div>'
+ }
+ if(t==='truth'){prompt=w.u+' — '+s.claim.r;html='<div class="options">'+option(1,'Верно')+option(0,'Неверно')+'</div>'}
+ if(t==='context'||t==='write'){
+ const selected=f?w:word(s.choice);
+ prompt=w.examples[variant].replace('_','<mark>'+(selected?selected.u.toLowerCase():'…')+'</mark>');
+ if(t==='context')html='<div class="options">'+s.opts.map((a,j)=>option(a.id,'<small>'+(j+1)+'</small>'+a.u.toLowerCase())).join('')+'</div>'
+ }
+ if(t==='gap'){prompt=s.mask+'<sub>'+w.r+'</sub>';html='<div class="letters">'+s.letters.map((c,i)=>option(i,c)).join('')+'</div>'}
+ if(t==='type'||t==='write'){
+ if(t==='type')prompt=w.r;
+ html='<input type="text" id="typing" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Ваш ответ" placeholder="Введите слово или выражение" '+(f?'readonly':'')+' value="'+esc(s.input)+'">'
+ }
+ if(t==='pairs'){
+ prompt='Соедините слова слева со значениями справа.';
+ html='<div class="pairs">'+['l','r'].map((col,c)=>'<div>'+s[col].map(a=>button('pair:'+col+':'+a.id,c?a.r:a.u,'answer '+(s.pairs.includes(a.id)?'paired':(c?s.right:s.left)===a.id?'selected':s.pairBad.includes(col+a.id)?'bad':''),s.pairs.includes(a.id)?'disabled':'')).join('')+'</div>').join('')+'</div>'
+ }
+ if(t==='build'||t==='spell'){
+ const spell=t==='spell',label=x=>x===' '?'␣':esc(x);
+ prompt=spell?w.r+(w.u.includes(' ')?'<sub>␣ обозначает пробел</sub>':''):w.u.includes(' ')?w.r:'Восстановите пример со словом «'+w.u.toLowerCase()+'»';
+ html='<div class="'+(spell?'spelling':'phrase')+'"><div class="sentence">'+(spell?'':s.leading)+s.built.map((n,j)=>button('undo:'+j,label(s.tokens[n]),'answer',j<s.lockedTokens||f?'disabled':'')).join('')+(spell?'':s.trailing)+'</div><div class="tokens">'+s.tokens.map((p,n)=>button('add:'+n,label(p),'answer',s.built.includes(n)||f?'disabled':'')).join('')+'</div></div>'
+ }
+ const heading=review?'Повтор ошибок':s.label, total=review?s.reviewTotal:s.total;
+ const pos=review?s.reviewed:s.hits;
+ const answer=t==='pairs'?'Все пары найдены':w.u+' — '+w.r;
+ let help=t==='pairs'?s.l.filter(a=>!s.pairs.includes(a.id)).map(a=>a.u+' — '+a.r).join(' · '):t==='build'?s.parts.join(' '):answer;
+ let message=f?'Верно!':s.message;
+ let foot=f?'<div><h2>'+message+'</h2>'+answer+'</div>'+button('next','Далее'):'<div>'+(message?'<strong role="status">'+message+'</strong>':'')+(s.kind==='exam'?'':button('help',s.help?'Скрыть подсказку':'Подсказка','link'))+'</div>'+(t==='pairs'?'<b>'+s.pairs.length+' / 4</b>':button('check','Проверить','primary',ready(s)?'':'disabled'));
+ if(s.kind==='exam'&&f)foot='<div><h2>'+(s.failed?'Исправлено!':'Верно!')+'</h2>'+answer+'</div>'+button('next',pos===total?'Результат':'Далее');
+ root.innerHTML='<div class="lesson"><div class="quizTop">'+iconBtn('exit','close',s.kind==='exam'?'Выйти из экзамена':'Выйти из урока')+'<div class="bar"><i style="width:'+100*pos/total+'%"></i></div>'+(s.kind==='exam'?'<b class="examCount">'+examWords(s.review.length)+'</b>':'<b class="heart">'+ic('heart')+(s.kind?'∞':state.hearts)+'</b>')+'</div><div class="quiz"><small>'+heading+' · '+Math.min(total,pos+(f?0:1))+' из '+total+'</small><h1>'+titles[t]+'</h1><div class="question '+(t==='pairs'?'pairHead':'')+'">'+mascot(s.mood)+'<div>'+prompt+'</div></div>'+html+(s.help&&!f?'<p class="hint">'+help+'</p>':'')+'</div><footer class="'+(f?'right':s.mood==='no'?'incorrect':'')+'"><div aria-live="polite">'+foot+'</div></footer></div>'
+}
+
+function record(ok,ids){
+ const s=session;
+ state.answers++;s.tries++;
+ if(ok){
+ state.correct++;s.combo++;
+ const d=getDay();d.best=Math.max(d.best,s.combo);
+ s.mood='yes';s.message='';
+ if(s.kind==='errors')ids.forEach(id=>toggle(state.vyErrors,id,false))
+ }else{
+ s.combo=0;s.mood='no';s.message='Попробуйте ещё раз';
+ for(let id of ids){toggle(s.missed,id,true);toggle(state.vyErrors,id,true)}
+ if(!s.failed){
+ if(s.phase==='main'){
+ s.review.push({...s.q});s.reviewTotal=s.review.length;
+ if(!s.kind&&state.hearts){regen();if(state.hearts===5)state.at=Date.now();state.hearts--}
+ }
+ s.failed=true;
+ }
+ }
+ save()
+}
+function solved(){
+ let s=session;
+ s.feedback=true;s.mood='yes';s.message='';
+ if(s.phase==='review')s.reviewed++;else s.hits++;
+ if(s.q.t!=='pairs')state.vySeen[s.q.w.id]=s.q.variant;
+ save()
+}
+function pair(col,id){
+ const s=session;
+ if(s.pairs.includes(id))return;
+ let side=col==='l'?'left':'right';
+ s[side]=s[side]===id?null:id;
+ s.pairBad=[];s.mood='idle';s.message='';
+ if(s.left!==null&&s.right!==null){
+ let ok=s.left===s.right;
+ record(ok,[s.left,s.right]);
+ if(ok){s.pairs.push(id);if(s.pairs.length===s.l.length)solved()}
+ else{s.pairBad=['l'+s.left,'r'+s.right];s.message='Эти слова не подходят. Найдите другую пару.'}
+ s.left=s.right=null
+ }
+ renderQuiz()
+}
+function check(){
+ const s=session;if(s.feedback||!ready(s))return;
+ const {w,t}=s.q;
+ let ok=s.choice===w.id;
+ if(t==='truth')ok=s.choice===Number(s.claim.id===w.id);
+ if(t==='gap')ok=s.letters[s.choice]===s.letter;
+ if(t==='type'||t==='write')ok=norm(s.input)===norm(w.u);
+ if(t==='build'||t==='spell')ok=s.built.every((n,i)=>s.tokens[n]===s.parts[i]);
+ record(ok,[w.id]);
+ if(ok)solved();
+ else if(t==='type'||t==='write'){
+ s.message='Исправьте ответ. Верно — «'+w.u.toLowerCase()+'».';
+ }else if(t==='build'||t==='spell'){
+ const k=s.built.findIndex((n,j)=>s.tokens[n]!==s.parts[j]);
+ s.built=s.built.slice(0,k);s.lockedTokens=k;s.message='Следующая часть — «'+(s.parts[k]===' '?'пробел':s.parts[k])+'».'
+ }else{
+ s.blocked.push(s.choice);s.choice=null;
+ if(['context','image','choose','reverse','picture'].includes(t)){
+ const other=word(s.blocked[s.blocked.length-1]);
+ s.message=other.u+' — '+other.r+'. Попробуйте ещё раз.'
+ }
+ if(t==='truth')s.message='Вспомните значение «'+w.r+'».';
+ if(t==='gap')s.message='Проверьте букву. Ищем «'+w.r+'».'
+ }
+ renderQuiz();
+ if(!ok&&['type','write'].includes(t)){$('#typing').focus();$('#typing').select()}
+}
+function finish(){
+ let s=session;if(s.finished)return;s.finished=true;
+ let d=getDay(),xp=s.kind?10:20;
+ d.xp+=xp;d.lessons++;
+ if(!s.kind){if(s.i===state.done)state.done++;
+ section=Math.min(sections.length-1,Math.floor(state.done/4));
+ if(state.done===s.i+1&&state.done%4===0&&!state.chests.includes(Math.floor(s.i/4)))section=Math.floor(s.i/4)
+ }else{regen();state.hearts=Math.min(5,state.hearts+1)}
+ s.items.forEach(w=>toggle(state.vyKnown,w.id,true));
+ state.gems+=s.kind?1:3;save();
+ const report=s.missed.length?'<h3>Разобрали ошибки</h3>'+s.missed.map(id=>'<div class="entry"><b>'+word(id).u+'</b><span>'+word(id).r+'</span></div>').join(''):'<p>Все задания с первой попытки!</p>';
+ root.innerHTML='<div class="result">'+mascot('yes')+'<h1>'+(s.kind?'Тренировка завершена!':state.done===lessons.length?'Все уроки пройдены!':'Урок пройден!')+'</h1><div class="prizes"><b>'+ic('bolt')+'+'+xp+' XP</b><b>'+ic('target')+Math.round(100*(state.correct-s.before)/Math.max(s.tries,1))+'%</b><b>'+ic('gem')+'+'+(s.kind?1:3)+'</b></div>'+report+(!s.kind&&unlocked()&&s.i===lessons.length-1?button('examInfo','К экзамену','primary wide')+button('quit','К карте','link'):button('quit','Продолжить','primary wide'))+'</div>';window.scrollTo(0,0)
+}
+function act(a){
+ let [k,v,z]=a.split(':'),n=Number(v),s=session;
+ if(k==='close')return modal.close();
+ if(k==='examInfo'&&(!s||s.finished))return examInfo();
+ if(k==='examStart'&&(!s||s.finished))return examStart();
+ if(k==='examResult'&&!s)return showExamResult(v);
+ if(k==='examBack'&&!s){scoreView=null;sharedFile=null;modal.close();return render(true)}
+ if(k==='examReview'&&!s&&scoreView)return examReview(scoreView);
+ if(['examShare','examPng','examCopy'].includes(k)&&scoreView&&!s)return exportExam(k);
+ if(k==='exit'&&s?.kind==='exam')return popup('<h2>Прервать экзамен?</h2><p>Текущая попытка не сохранится. Уже полученные звания останутся в профиле.</p>'+button('close','Продолжить','primary wide')+button('quit','Выйти','link'));
+ if(k==='quit'){session=null;modal.close();return render(true)}
+ if(k==='exit')return popup('<h2>Выйти из урока?</h2><p>Этот урок придётся начать заново. Пройденные уроки сохранятся.</p>'+button('close','Продолжить','primary wide')+button('quit','Выйти','link'));
+ if(k==='zoom'){
+ const w=word(n);
+ return popup('<div class="enlarged">'+art(w)+'<div class="between"><h2>'+w.u+'</h2>'+bookmark(w)+'</div><p class="def">'+w.r+'</p><p>'+example(w,0)+'</p><p>'+example(w,1)+'</p></div>')
+ }
+ if(k==='star'){
+ let add=!state.vySaved.includes(n);toggle(state.vySaved,n,add);save();
+ document.querySelectorAll('[data-act="star:'+n+'"]').forEach(el=>el.outerHTML=bookmark(word(n)));
+ if(!s&&page==='book'&&filter==='Избранное')fillDictionary();
+ toast(add?'Добавлено в избранное':'Удалено из избранного');return
+ }
+ if(k==='refill'&&state.gems>=5){state.hearts=5;state.gems-=5;regen();save();modal.close();return render()}
+ if(s){
+ if(s.finished)return;
+ if(k==='begin'&&s.intro){s.intro=false;return nextQuestion()}
+ if(s.intro)return;
+ if(k==='next'&&s.feedback)return nextQuestion();
+ if(s.feedback)return;
+ if(k==='pair')return pair(v,+z);
+ if(k==='check')return check();
+ if(k==='pick'&&!s.blocked.includes(n))s.choice=n;
+ if(k==='add'&&!s.built.includes(n))s.built.push(n);
+ if(k==='undo'&&n>=s.lockedTokens)s.built.splice(n,1);
+ if(k==='help'&&s.kind!=='exam')s.help=!s.help;
+ if(['pick','add','undo'].includes(k)){s.message='';s.mood='idle'}
+ return renderQuiz()
+ }
+
+if(k in tabs){page=k;modal.close();if(k==='home')section=Math.min(sections.length-1,Math.floor(state.done/4));return render(true)}
+ switch(k){
+ case 'course':return showCourse();
+ case 'section':section=n;page='home';modal.close();return render(true);
+ case 'guide':return guide(n);
+ case 'lesson':return start(n);
+ case 'train':return start(null,v,+z);
+ case 'heart':return lives();
+ case 'fire':return popup('<div class="big">'+ic('fire')+'</div><h2>Дней подряд · '+streak()+'</h2><p>Проходите хотя бы один урок или тренировку в день, чтобы поддерживать серию.</p>'+week());
+ case 'gem':return popup('<div class="big">'+ic('gem')+'</div><h2>Кристаллы · '+state.gems+'</h2><p>Вы получаете 3 кристалла за урок и 1 за тренировку. Открывайте сундуки и выполняйте задания дня, чтобы заработать больше.</p><p>За 5 кристаллов можно восстановить все жизни.</p>'+button('heart','Мои жизни'));
+ case 'claim':if(!getDay().claimed&&goals().every(g=>g[2]>=g[3])){getDay().claimed=true;state.gems+=10;toast('Вы получили 10 кристаллов!');render()}return;
+ case 'chest':{
+ if(state.done<n*4+2)return popup('<div class="big">'+ic('chest')+'</div><h2>Сундук с наградой</h2><p>Пройдите первые два урока раздела, чтобы получить 5 кристаллов.</p>'+button('close','Понятно'));
+ if(state.chests.includes(n))return toast('Вы уже получили эту награду');
+ state.chests.push(n);state.gems+=5;render();return popup('<div class="big">'+ic('chest')+'</div><h2>Вы нашли 5 кристаллов!</h2>'+button('close','Отлично','primary wide'))}
+ case 'filter':{filter=v;document.querySelectorAll('.chip').forEach(el=>el.classList.toggle('selected',el.textContent===v));return fillDictionary()}
+ case 'goal':document.querySelectorAll('.chip').forEach(el=>el.classList.toggle('selected',el.dataset.act===a));return;
+ case 'apply':state.goal=Number($('.selected').dataset.act.split(':')[1]);state.name=$('#name').value.trim()||'Ученик';save();toast('Настройки сохранены');return;
+ case 'sources':
+return popup('<h2>Вятские говоры</h2><p>Слова собраны по региональным публикациям и учебным материалам. В курсе встречаются также местные варианты произношения и разговорные слова. Примеры составлены для занятий.</p>'+[
+ ['https://www.vyatsu.ru/special/main/detail.php?ID=24333','ВятГУ · Областной словарь вятских говоров'],
+ ['https://infourok.ru/proekt-po-russkomu-yazyku-vyatskie-dialekty-7308455.html','Вятские диалекты · Учебный словарь'],
+ ['https://vsesvoi43.ru/vyatskie-dialektnye-slova/','Все свои · Вятские диалектные слова'],
+ ['https://www.epampa.yuniko.ru/kraeva/kolyamba3.html','Ирина Краева · Словарь вятского говора'],
+ ['https://kirov24news.ru/vyatskie-govory-i-dialekty-kirovskoj-oblasti/','Киров24 · Словарь вятских слов'],
+ ['https://www.ikirov.ru/news/15840-chto-takoe-vyatskiy-dialekt','iKirov · Вятский диалект']
+ ].map(([url,label])=>'<p><a href="'+url+'" target="_blank" rel="noopener">'+label+'</a></p>').join(''));
+ }
+}
+const levels=[
+ [1,'Вятский модник'],[3,'Вятский хват'],[5,'Знаток говора'],
+ [7,'Бойкий балагур'],[10,'Вятский подмастерье'],[Infinity,'Олух молодой']
+];
+const rankFor=n=>levels.find(([high])=>n<=high)[1];
+const unlocked=()=>state.done===lessons.length;
+const examWords=n=>n+' '+(n%10===1&&n!==11?'ошибка':n%10>=2&&n%10<=4&&(n<12||n>14)?'ошибки':'ошибок');
+const examStatus=r=>r.errors<=10?'Экзамен сдан':'Экзамен не сдан';
+function levelTable(){
+ return '<div class="levels">'+levels.map(([limit,title],i)=>{
+ const low=i?levels[i-1][0]+1:0;
+ return '<div><span>'+title+'</span><b>'+(isFinite(limit)?low+'–'+limit:low+' и больше')+'</b></div>'
+ }).join('')+'</div>'
+}
+function examPanel(){
+ let last=state.examLast,best=state.examBest;
+ return '<section class="examGate '+(unlocked()?'open':'')+'"><div class="examHeading">'+ic(unlocked()?'crown':'lock')+'<div><small>Финал курса</small><h2>Контрольный экзамен</h2></div></div>'+
+ (!unlocked()?'<p>Пройдите все уроки, чтобы получить доступ.</p><div class="vyProgress"><div class="bar"><i style="width:'+100*state.done/lessons.length+'%"></i></div><b>'+state.done+' / '+lessons.length+'</b></div>':last?'<p>Лучшее звание — <b>'+rankFor(best.errors)+'</b></p>'+button('examResult:last','Последний результат · '+(last.total-last.errors)+' из '+last.total,'outline wide')+(best.at!==last.at?button('examResult:best','Лучший результат · '+(best.total-best.errors)+' из '+best.total,'link'):''):'<p>Все уроки пройдены. Осталось узнать своё звание!</p>')+
+ button('examInfo',unlocked()?(last?'Пересдать экзамен':'К экзамену'):'Условия и звания',unlocked()?'primary wide':'outline wide')+'</section>'
+}
+function examInfo(){
+ popup('<div class="examHeading">'+ic(unlocked()?'crown':'lock')+'<h2>Контрольный экзамен</h2></div><p>По одному вопросу из каждого урока. Для зачёта нужно ответить верно минимум на 22 из 32 вопросов с первой попытки.</p><p>Ошибку можно сразу исправить. За один вопрос засчитывается не больше одной ошибки. Подсказок до ответа нет, жизни не тратятся.</p><div class="between"><strong>Звание</strong><strong>Ошибки</strong></div>'+levelTable()+(unlocked()?button('examStart','Начать экзамен','primary wide'):'<p>Завершено уроков — '+state.done+' из '+lessons.length+'.</p>'+button('home','К урокам','outline wide')))
+}
+function examStart(){
+ if(!unlocked())return examInfo();
+ const modes=['picture','image','choose','reverse','context','gap','image','picture',
+ 'usage','context','reverse','choose','spell','truth','usage','context',
+ 'type','gap','context','usage','reverse','spell','choose','write',
+ 'usage','write','context','type','reverse','choose','write','context'];
+ let queue=lessons.map((l,i)=>{
+ let t=modes[i],pool=l.words;
+ if(t==='picture'||t==='image')pool=pool.filter(x=>x.pic>=0);
+ if(!pool.length){pool=l.words;t='choose'}
+ return {w:shuffle(pool)[0],t,variant:Math.random()<.5?0:1}
+ });
+ session={kind:'exam',queue:shuffle(queue),total:queue.length,hits:0,combo:0,tries:0,before:state.correct,missed:[],review:[],reviewed:0,phase:'main',label:'Экзамен'};
+ modal.close();nextQuestion()
+}
+function examFinish(s){
+ if(!unlocked()||s.finished||s.hits!==s.total)return;
+ s.finished=true;
+ const r={total:s.total,errors:s.review.length,at:Date.now(),miss:s.review.map(q=>({id:q.w.id,t:q.t,variant:q.variant}))};
+ state.examLast=r;
+ if(!state.examBest||r.errors<=state.examBest.errors)state.examBest=r;
+ state.examCount=(state.examCount||0)+1;
+ save();session=null;showExamResult('last')
+}
+function examReview(r){
+ if(!unlocked()||!r?.miss.length)return;
+ const queue=r.miss.map(({id,t,variant})=>({w:word(id),t,variant}));
+ session={kind:'errors',queue,items:queue.map(q=>q.w),total:queue.length,hits:0,combo:0,tries:0,before:state.correct,missed:[],review:[],reviewed:0,phase:'main',label:'Ошибки экзамена'};
+ modal.close();nextQuestion()
+}
+let scoreView=null,sharedFile=null;
+function showExamResult(which){
+ const r=which==='best'?state.examBest:state.examLast;
+ if(!unlocked()||!r)return examInfo();
+ modal.close();session=null;scoreView=r;sharedFile=null;
+ const passed=r.errors<=10;
+ root.innerHTML='<main class="examPage"><div class="between">'+button('examBack','К курсу','link')+'<small>'+(which==='best'?'Лучший результат':'Последний результат')+'</small></div><section class="diploma '+(passed?'':'retry')+'"><small>Говоры Вятки · Экзамен</small>'+mascot(passed?'yes':'no')+'<h1>'+rankFor(r.errors)+'</h1><h2>'+examStatus(r)+'</h2><div class="scoreRow"><b>'+(r.total-r.errors)+' из '+r.total+' верно</b><b>'+examWords(r.errors)+'</b></div></section><div class="exportRow">'+button('examShare','Поделиться результатом','primary wide')+button('examPng','Скачать PNG','outline')+button('examCopy','Копировать текст','outline')+'</div><div id="shareNote" role="status"></div>'+
+ (r.errors?'<details class="examErrors"><summary>Разбор ошибок · '+r.errors+'</summary>'+r.miss.map(({id,variant})=>{let w=word(id);return '<div><b>'+w.u+' — '+w.r+'</b><p>'+example(w,variant)+'</p></div>'}).join('')+'</details>'+button('examReview','Закрепить ошибки','outline wide'):'')+
+ '<details class="examErrors"><summary>Звания по числу ошибок</summary>'+levelTable()+'</details>'+button('examInfo','Пройти ещё раз','link')+'</main>';
+ window.scrollTo(0,0);
+ prepareCard(r).then(file=>{if(scoreView===r)sharedFile=file}).catch(()=>{})
+}
+function shareText(r){
+ return 'Моё звание в «Говорах Вятки» — «'+rankFor(r.errors)+'»! '+examStatus(r)+'. Верных ответов — '+(r.total-r.errors)+' из '+r.total+', '+examWords(r.errors)+'.\n'+new URL('./',location.href).href
+}
+async function prepareCard(r){
+ const canvas=document.createElement('canvas');
+ canvas.width=1080;canvas.height=1080;
+ const ctx=canvas.getContext('2d'),passed=r.errors<=10,ink='#2d3350',accent=passed?'#ed4941':'#6258bb';
+ const drawText=(t,y,sz,c=ink)=>{ctx.fillStyle=c;ctx.font='900 '+sz+'px "Avenir Next",Arial,sans-serif';ctx.textAlign='center';ctx.fillText(t,540,y,960)};
+ const circle=(x,y,r,c)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill()};
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,1080,1080);
+ for(const y of [8,1072])for(let x=0;x<=1080;x+=135){
+ circle(x,y,56,x%270?'#ffc03a':accent);circle(x,y,38,'#fff');circle(x,y,25,'#25b7ad');circle(x,y,11,'#fff')
+ }
+ drawText('Г О В О Р Ы   В Я Т К И',151,39,accent);
+ const img=new Image();
+ const bg=getComputedStyle($('.diploma .mascot')).backgroundImage;
+ img.src=bg.slice(4,-1).replace(/^["']|["']$/g,'');
+ try{
+ await img.decode();let w=img.naturalWidth/3;
+ ctx.drawImage(img,passed?w:w*2,0,w,img.naturalHeight,331,188,418,418)
+ }catch{circle(540,390,138,'#ffb63c');drawText(String(r.total-r.errors),425,94,'white')}
+ drawText(rankFor(r.errors),696,83);
+ drawText(examStatus(r),779,51,accent);
+ drawText((r.total-r.errors)+' из '+r.total+' верно   ·   '+examWords(r.errors),878,43);
+ drawText(new Date(r.at).toLocaleDateString('ru-RU'),953,30,'#68738b');
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+ if(!blob)throw Error('PNG');
+ return new File([blob],'Vyatka-result.png',{type:'image/png'})
+}
+async function exportExam(k){
+ const r=scoreView,note=$('#shareNote');
+ if(!r||!note)return;
+ const text=shareText(r);
+ note.textContent='';
+ if(k==='examShare'&&typeof navigator.share==='function'){
+ try{
+ const files=sharedFile?[sharedFile]:[];
+ const data=files.length&&navigator.canShare?.({files})?{files,text}:{text};
+ await navigator.share(data);return
+ }catch(e){if(e.name==='AbortError')return}
+ }
+ if(k==='examPng'){
+ try{
+ const file=sharedFile||await prepareCard(r);
+ const url=URL.createObjectURL(file),a=document.createElement('a');
+ a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),20000);return
+ }catch{note.textContent='Не удалось создать PNG. Скопируйте результат текстом.';return}
+ }
+ try{await navigator.clipboard.writeText(text);note.textContent='Текст скопирован. Вставьте его в сообщение.'}
+ catch{
+ note.innerHTML='<label>Скопируйте результат<textarea readonly>'+esc(text)+'</textarea></label>';
+ const area=note.querySelector('textarea');area.focus();area.select()
+ }
+}
+
+document.addEventListener('click',e=>{let b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b.dataset.act)});
+document.addEventListener('input',e=>{
+ if(e.target.id==='query')fillDictionary();
+ if(e.target.id==='typing'){session.input=e.target.value;$('[data-act=check]').disabled=!session.input.trim()}
+});
+document.addEventListener('keydown',e=>{
+ if(!session||modal.open||e.repeat||session.finished)return;
+ if(e.key==='Escape')return act('exit');
+ if(session.intro)return;
+ if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();act(session.feedback?'next':'check')}
+ if(!session.feedback&&e.target.tagName!=='INPUT'&&/^[1-4]$/.test(e.key))document.querySelectorAll('[data-act^="pick:"]')[Number(e.key)-1]?.click()
+});
+let date=day();setInterval(()=>{let h=state.hearts;regen();if(day()!==date||state.hearts!==h){date=day();if(!session&&page!=='settings'&&page!=='book')render();else if(!session&&$('.counter.heart'))$('.counter.heart').innerHTML=ic('heart')+state.hearts}},15000);
+render();
