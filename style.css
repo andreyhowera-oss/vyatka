@@ -170,17 +170,10 @@ nav{grid-template-columns:1fr 1.24fr 1fr 1fr 1fr}.nav span{font-size:clamp(.65re
 .allTerms:hover,.termLinks a:hover{text-decoration:underline}
 .mascot,.art{height:auto}
 
-.thanks,.thanksNav{display:flex;align-items:center;text-decoration:none}
-.thanksNav{padding-top:6px;padding-bottom:6px;line-height:1.16}
-.thanksNav:hover{background:#fff4f4;color:#ad3549}
-.thanks{padding:14px 16px;gap:12px;border:2px solid #ffc8cc;background:#fff2f1;box-shadow:0 4px #ffccd0;border-radius:20px;font-weight:900;color:#ae3143;line-height:1.25}
+.thanks{display:flex;align-items:center;text-decoration:none;margin:22px auto 0;max-width:460px;padding:12px 14px;gap:12px;border:2px solid #ffc8cc;background:#fff2f1;box-shadow:0 4px #ffccd0;border-radius:20px;font-weight:900;color:#ae3143;line-height:1.25}
 .thanksBadge{display:grid;place-items:center;width:42px;height:42px;flex-shrink:0;border-radius:14px;background:white}
 .thanksBadge svg{width:28px;height:28px}
 .thanks>span:last-child{font-size:1.75rem;margin-left:auto}
 .thanks:hover{background:#ffe9e8}.thanks:active{transform:translateY(2px);box-shadow:0 2px #ffc8cc}
-.thanks:focus-visible,.thanksNav:focus-visible{outline:3px solid #65beff;outline-offset:3px}
-.thanksMobile{display:none}.thanksProfile{margin:22px 0}
-@media(min-width:1041px){.thanksNav span{max-width:145px;font-size:1rem}}
-@media(max-width:850px){.thanksSide{display:none}.thanksMobile{display:flex;margin:14px 0 18px}}
-@media(max-width:680px){.nav.thanksNav{display:none}}
-@media(min-width:681px) and (max-height:640px){.nav.thanksNav{display:none}}
+.thanks:focus-visible{outline:3px solid #65beff;outline-offset:3px}
+@media(max-width:380px){.thanks{gap:8px;font-size:.95rem;padding:10px}.thanksBadge{width:34px;height:34px}}

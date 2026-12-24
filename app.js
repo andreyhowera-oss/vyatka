@@ -36,14 +36,14 @@ function phoneCard(place){
 }
 
 const courseIntro=document.getElementById('courseIntro')?.outerHTML||'';
-function thanksWidget(place){
- return '<a href="spasibo.html" class="thanks '+place+'"><span class="thanksBadge">'+ic('heart')+'</span><span>Поблагодарить автора</span><span aria-hidden="true">›</span></a>'
+function thanksWidget(){
+ return '<a href="spasibo.html" class="thanks"><span class="thanksBadge">'+ic('heart')+'</span><span>Поблагодарить автора</span><span aria-hidden="true">›</span></a>'
 }
 function render(scroll=false){
  regen();save();
  if(session)return renderQuiz();
  let s=state;
- root.innerHTML='<aside><button class="brand" data-act="home"><img src="logo.svg" alt="">Вятка</button><nav>'+Object.entries(tabs).map(([id,t])=>(id==='settings'?'<a class="nav thanksNav" href="spasibo.html" aria-label="Поблагодарить автора" title="Поблагодарить автора">'+ic('heart')+'<span>Поблагодарить автора</span></a>':'')+button(id,ic(id)+'<span>'+t+'</span>','nav '+(page===id?'active':''),'aria-label="'+t+'"'+(page===id?' aria-current="page"':''))).join('')+'</nav></aside><div class="shell"><header><div class="top">'+button('course',ic('vy')+'<span>Говоры<span class="lang"> Вятки</span></span>'+ic('down'),'language')+'<div class="stats">'+[['fire',streak(),'Дни подряд'],['gem',s.gems,'Кристаллы'],['heart',s.hearts,'Жизни']].map(([n,k,t])=>button(n,ic(n)+k,'counter '+n,'aria-label="'+t+' '+k+'" title="'+t+'"')).join('')+'</div></div></header><div class="layout"><main>'+(page==='home'?phoneCard('mobilePhone'):'')+({home:map,practice,book:dictionary,user:profile,tasks:tasksPage,settings}[page])()+'</main><div class="side">'+(page==='tasks'?week():taskCard())+wordCard()+(page==='home'?phoneCard('desktopPhone')+thanksWidget('thanksSide'):'')+'</div></div></div>';
+ root.innerHTML='<aside><button class="brand" data-act="home"><img src="logo.svg" alt="">Вятка</button><nav>'+Object.entries(tabs).map(([id,t])=>button(id,ic(id)+'<span>'+t+'</span>','nav '+(page===id?'active':''),'aria-label="'+t+'"'+(page===id?' aria-current="page"':''))).join('')+'</nav></aside><div class="shell"><header><div class="top">'+button('course',ic('vy')+'<span>Говоры<span class="lang"> Вятки</span></span>'+ic('down'),'language')+'<div class="stats">'+[['fire',streak(),'Дни подряд'],['gem',s.gems,'Кристаллы'],['heart',s.hearts,'Жизни']].map(([n,k,t])=>button(n,ic(n)+k,'counter '+n,'aria-label="'+t+' '+k+'" title="'+t+'"')).join('')+'</div></div></header><div class="layout"><main>'+(page==='home'?phoneCard('mobilePhone'):'')+({home:map,practice,book:dictionary,user:profile,tasks:tasksPage,settings}[page])()+'</main><div class="side">'+(page==='tasks'?week():taskCard())+wordCard()+(page==='home'?phoneCard('desktopPhone'):'')+'</div></div></div>';
  if(page==='book')fillDictionary();
  if(!storageOK)root.insertAdjacentHTML('beforeend','<div class="notice">Хранилище недоступно. Прогресс сохранится только до закрытия страницы.</div>');
  if(scroll)window.scrollTo(0,0);
@@ -62,7 +62,7 @@ function map(){
  return '<div class="point" '+style+'>'+(active?button('lesson:'+idx,'Начать','start'):'')+button('lesson:'+idx,ic(active?'star':done?'check':'lock'),'node '+(active?'current':done?'done':'locked'),'title="'+label+'" aria-label="Урок '+(idx+1)+'. '+label+'"')+'</div>';
  }).join('');
  let path=svg('<path d="M294 102C263 150 178 181 174 340C174 450 246 523 306 578" fill="none" stroke="#e6ebf0" stroke-width="9" stroke-linecap="round" stroke-dasharray="4 19"/>','0 0 600 652').replace('<svg','<svg preserveAspectRatio="none" class="track"');
- return banner(j)+(unlocked()&&j===sections.length-1?button('examInfo',ic('crown')+'Контрольный экзамен','examTop wide'):'')+(base<=state.done&&state.done<base+4?'<div class="nextLabel">Урок '+(state.done+1)+' · '+lessons[state.done].title+'</div>':'')+'<div class="map">'+path+'<div class="fox"><span class="speech">'+['Айда!','Баско!','Глянь-ко!','Лико!','Ходко!','Айда!','Баско!','Так-то да!'][j]+'</span>'+mascot()+'</div><div class="trees">'+trees+'</div><div class="sprout a">'+grass+'</div><div class="sprout b">'+grass+'</div><div class="sprout c">'+grass+'</div>'+nodes+'</div>'+(j<sections.length-1?button('section:'+(j+1),'Раздел '+(j+2)+' · '+sections[j+1],'outline wide'):examPanel())+thanksWidget('thanksMobile')+courseIntro;
+ return banner(j)+(unlocked()&&j===sections.length-1?button('examInfo',ic('crown')+'Контрольный экзамен','examTop wide'):'')+(base<=state.done&&state.done<base+4?'<div class="nextLabel">Урок '+(state.done+1)+' · '+lessons[state.done].title+'</div>':'')+'<div class="map">'+path+'<div class="fox"><span class="speech">'+['Айда!','Баско!','Глянь-ко!','Лико!','Ходко!','Айда!','Баско!','Так-то да!'][j]+'</span>'+mascot()+'</div><div class="trees">'+trees+'</div><div class="sprout a">'+grass+'</div><div class="sprout b">'+grass+'</div><div class="sprout c">'+grass+'</div>'+nodes+'</div>'+(j<sections.length-1?button('section:'+(j+1),'Раздел '+(j+2)+' · '+sections[j+1],'outline wide'):examPanel())+courseIntro;
 }
 function goals(){let d=getDay();return [['bolt','Наберите '+state.goal+' XP',d.xp,state.goal],['target','Пройдите 2 урока',d.lessons,2],['crown','5 верных ответов подряд',d.best,5]]}
 function taskCard(){
@@ -75,7 +75,7 @@ function tasksPage(){return '<h1>Задания</h1>'+taskCard()+'<section class
 function week(){return '<section class="card"><h2>Последние 7 дней</h2><div class="week">'+Array.from({length:7},(_,i)=>{let d=new Date();d.setDate(d.getDate()+i-6);return '<div>'+d.toLocaleDateString('ru',{weekday:'short'})+'<span class="'+(state.history[day(i-6)]?.lessons?'on':'')+'">'+d.getDate()+'</span></div>'}).join('')+'</div></section>'}
 function profile(){
  let xp=Object.values(state.history).reduce((a,d)=>a+d.xp,0);
- return '<h1>Профиль</h1><div class="profile"><img src="logo.svg" alt=""><h2>'+esc(state.name)+'</h2>'+iconBtn('settings','settings','Настройки')+'</div><div class="grid">'+[['bolt',xp,'Всего XP'],['fire',streak(),'Дней подряд'],['book',state.vyKnown.length,'Слов и выражений'],['target',state.done+' / '+lessons.length,'Уроков курса']].map(([icon,v,t])=>'<div class="panel">'+ic(icon)+'<strong>'+v+'</strong>'+t+'</div>').join('')+'</div>'+thanksWidget('thanksProfile')+examPanel()+week()+'<p>Правильных ответов за всё время — '+state.correct+' из '+state.answers+'.</p>'
+ return '<h1>Профиль</h1><div class="profile"><img src="logo.svg" alt=""><h2>'+esc(state.name)+'</h2>'+iconBtn('settings','settings','Настройки')+'</div><div class="grid">'+[['bolt',xp,'Всего XP'],['fire',streak(),'Дней подряд'],['book',state.vyKnown.length,'Слов и выражений'],['target',state.done+' / '+lessons.length,'Уроков курса']].map(([icon,v,t])=>'<div class="panel">'+ic(icon)+'<strong>'+v+'</strong>'+t+'</div>').join('')+'</div>'+examPanel()+week()+'<p>Правильных ответов за всё время — '+state.correct+' из '+state.answers+'.</p>'
 }
 function settings(){return '<h1>Настройки</h1><label>Ваше имя<input id="name" value="'+esc(state.name)+'" maxlength="24"></label><h3>Цель на день</h3><div class="chips">'+[20,30,50].map(g=>button('goal:'+g,g+' XP','chip '+(state.goal===g?'selected':''))).join('')+'</div>'+button('apply','Сохранить')+'<p>Прогресс хранится на этом устройстве в текущем браузере. Задания обновляются в полночь по местному времени.</p>'+installPanel()+button('sources','Материалы курса','link')}
 function lives(){
@@ -305,14 +305,16 @@ function finish(){
  let s=session;if(s.finished)return;s.finished=true;
  let d=getDay(),xp=s.kind?10:20;
  d.xp+=xp;d.lessons++;
- if(!s.kind){if(s.i===state.done)state.done++;
+ const firstCompletion=!s.kind&&s.i===state.done;
+ if(!s.kind){if(firstCompletion)state.done++;
  section=Math.min(sections.length-1,Math.floor(state.done/4));
  if(state.done===s.i+1&&state.done%4===0&&!state.chests.includes(Math.floor(s.i/4)))section=Math.floor(s.i/4)
  }else{regen();state.hearts=Math.min(5,state.hearts+1)}
  s.items.forEach(w=>toggle(state.vyKnown,w.id,true));
  state.gems+=s.kind?1:3;save();
+ const showThanks=firstCompletion&&(state.done%5===0||state.done===lessons.length);
  const report=s.missed.length?'<h3>Разобрали ошибки</h3>'+s.missed.map(id=>'<div class="entry"><b>'+word(id).u+'</b><span>'+word(id).r+'</span></div>').join(''):'<p>Все задания с первой попытки!</p>';
- root.innerHTML='<div class="result">'+mascot('yes')+'<h1>'+(s.kind?'Тренировка завершена!':state.done===lessons.length?'Все уроки пройдены!':'Урок пройден!')+'</h1><div class="prizes"><b>'+ic('bolt')+'+'+xp+' XP</b><b>'+ic('target')+Math.round(100*(state.correct-s.before)/Math.max(s.tries,1))+'%</b><b>'+ic('gem')+'+'+(s.kind?1:3)+'</b></div>'+report+(!s.kind&&unlocked()&&s.i===lessons.length-1?button('examInfo','К экзамену','primary wide')+button('quit','К карте','link'):button('quit','Продолжить','primary wide'))+'</div>';window.scrollTo(0,0)
+ root.innerHTML='<div class="result">'+mascot('yes')+'<h1>'+(s.kind?'Тренировка завершена!':state.done===lessons.length?'Все уроки пройдены!':'Урок пройден!')+'</h1><div class="prizes"><b>'+ic('bolt')+'+'+xp+' XP</b><b>'+ic('target')+Math.round(100*(state.correct-s.before)/Math.max(s.tries,1))+'%</b><b>'+ic('gem')+'+'+(s.kind?1:3)+'</b></div>'+report+(!s.kind&&unlocked()&&s.i===lessons.length-1?button('examInfo','К экзамену','primary wide')+button('quit','К карте','link'):button('quit','Продолжить','primary wide'))+(showThanks?thanksWidget():'')+'</div>';window.scrollTo(0,0)
 }
 function act(a){
  let [k,v,z]=a.split(':'),n=Number(v),s=session;
@@ -430,7 +432,7 @@ function examFinish(s){
  state.examLast=r;
  if(!state.examBest||r.errors<=state.examBest.errors)state.examBest=r;
  state.examCount=(state.examCount||0)+1;
- save();session=null;showExamResult('last')
+ save();session=null;showExamResult('last',true)
 }
 function examReview(r){
  if(!unlocked()||!r?.miss.length)return;
@@ -439,14 +441,14 @@ function examReview(r){
  modal.close();nextQuestion()
 }
 let scoreView=null,sharedFile=null;
-function showExamResult(which){
+function showExamResult(which,justFinished=false){
  const r=which==='best'?state.examBest:state.examLast;
  if(!unlocked()||!r)return examInfo();
  modal.close();session=null;scoreView=r;sharedFile=null;
  const passed=r.errors<=10;
  root.innerHTML='<main class="examPage"><div class="between">'+button('examBack','К курсу','link')+'<small>'+(which==='best'?'Лучший результат':'Последний результат')+'</small></div><section class="diploma '+(passed?'':'retry')+'"><small>Говоры Вятки · Экзамен</small>'+mascot(passed?'yes':'no')+'<h1>'+rankFor(r.errors)+'</h1><h2>'+examStatus(r)+'</h2><div class="scoreRow"><b>'+(r.total-r.errors)+' из '+r.total+' верно</b><b>'+examWords(r.errors)+'</b></div></section><div class="exportRow">'+button('examShare','Поделиться результатом','primary wide')+button('examPng','Скачать PNG','outline')+button('examCopy','Копировать текст','outline')+'</div><div id="shareNote" role="status"></div>'+
  (r.errors?'<details class="examErrors"><summary>Разбор ошибок · '+r.errors+'</summary>'+r.miss.map(({id,variant})=>{let w=word(id);return '<div><b>'+w.u+' — '+w.r+'</b><p>'+example(w,variant)+'</p></div>'}).join('')+'</details>'+button('examReview','Закрепить ошибки','outline wide'):'')+
- '<details class="examErrors"><summary>Звания по числу ошибок</summary>'+levelTable()+'</details>'+button('examInfo','Пройти ещё раз','link')+'</main>';
+ '<details class="examErrors"><summary>Звания по числу ошибок</summary>'+levelTable()+'</details>'+button('examInfo','Пройти ещё раз','link')+(justFinished?thanksWidget():'')+'</main>';
  window.scrollTo(0,0);
  prepareCard(r).then(file=>{if(scoreView===r)sharedFile=file}).catch(()=>{})
 }
