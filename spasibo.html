@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Поблагодарить автора — Вятка</title>
+<meta name="description" content="Поддержите бесплатный курс вятских говоров или расскажите друзьям о любимом вятском слове.">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="https://andreyhowera-oss.github.io/vyatka/spasibo.html">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff"><meta property="og:title" content="Поблагодарить автора «Вятки»">
+<meta property="og:description" content="Помогите сохранить вятские слова и поделитесь ими с близкими.">
+<meta property="og:image" content="https://andreyhowera-oss.github.io/vyatka/lisenok-raduetsya.jpg">
+<link rel="icon" href="logo.svg"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="slovar.css"><link rel="stylesheet" href="spasibo.css">
+<script defer src="spasibo.js"></script>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="./"><img src="logo.svg" width="38" height="38" alt="">Вятка</a><a href="./" class="go">К урокам</a></div></header>
+<main class="wrap">
+<section class="welcome">
+<div><h1>Поблагодарить автора</h1>
+<p>Спасибо, что учите вятские слова! Когда кто-то говорит «баско» и дома за столом вспоминают ещё десяток таких слов, говор живёт.</p></div>
+<div class="fox"><img alt="Лисёнок из Дымкова радуется" width="160" height="160" src="lisenok-raduetsya.jpg"><span aria-hidden="true">♥</span></div>
+</section>
+<section class="gift block">
+<h2><svg aria-hidden="true" viewBox="0 0 48 48"><path d="M24 43C21 43 2 28 2 16C2 4 16 0 24 10C32 0 46 4 46 16C46 28 27 43 24 43" fill="#ff405a"/><path d="M9 17Q9 11 15 11" stroke="#ff98ad" stroke-linecap="round" fill="none" stroke-width="5"/></svg>Поддержать проект</h2>
+<p>Донаты добровольны. Все уроки, словарь и экзамен доступны бесплатно.</p>
+<div id="payments" aria-live="polite"></div>
+<noscript>Для проверки доступных способов поддержки включите JavaScript.</noscript>
+</section>
+<section class="block invite">
+<h2>Поделиться вятским словом</h2>
+<p>Выберите слово и предложите друзьям угадать его значение.</p>
+<div class="choices" role="group" aria-label="Выберите слово">
+<button data-word="0" aria-pressed="true">Гомонок</button>
+<button data-word="1" aria-pressed="false">Губница</button>
+<button data-word="2" aria-pressed="false">Обутки</button>
+</div>
+<div class="sample"><img id="wordPic" src="gomonok-koshelek.jpg" alt="" width="68" height="68"><div id="preview" aria-live="polite">Знаешь, что на Вятке называют гомонком?</div></div>
+<div class="actions"><button id="send" class="go" hidden>Поделиться</button><button id="copy" class="plain">Скопировать текст со ссылкой</button></div>
+<p role="status" id="status"></p><textarea id="manual" aria-label="Текст для копирования" readonly hidden></textarea>
+</section>
+<div class="tail"><a href="slovar.html">В словарь</a><a href="./">Вернуться к урокам →</a></div>
+</main></body></html>
