@@ -52,13 +52,13 @@ footer{padding:24px 5%;border-top:2px solid var(--line);background:#fff;position
 @media(max-width:680px){nav{display:grid;grid-template-columns:1.05fr 1.28fr 1fr .85fr 1fr 1fr;gap:0}.nav span{font-size:clamp(.6rem,2.7vw,.74rem)}.nav{padding:3px 0;min-width:0}.booksNav button{font-size:.88rem}.vyHero{padding:17px}.vyHero>svg{margin:0}.vyHero h2{font-size:1.25rem}.vyProgress{font-size:.92rem}.vySentence{font-size:1.15rem;padding:15px;line-height:1.6}.vyFilters .chip{padding:8px;font-size:.81rem}}
 @media(max-width:370px){.nav span{font-size:.55rem}.booksNav button{font-size:.8rem}.vyHero>svg{width:20%}.vySentence{font-size:1.04rem}}
 .brand{font-size:2rem}.brand img{width:44px}
-.mascot,.art{display:block;flex:none;aspect-ratio:1/1;width:106px;background:white url(foxsheet.png) 0 50%/300% 100% no-repeat;mix-blend-mode:multiply;transform-origin:50% 95%}
+.mascot,.art{display:block;flex:none;aspect-ratio:1/1;width:106px;height:auto;object-fit:contain;mix-blend-mode:multiply;transform-origin:50% 95%}
 .mascot.yes{background-position:50% 50%;animation:celebrate .65s ease-out both}
 .mascot.no{background-position:100% 50%;animation:sad .67s ease-out both}
 @keyframes celebrate{0%{transform:scale(1.05,.88)}30%{transform:translateY(-21px) rotate(7deg)}60%{transform:scale(1.05,.93)}78%{transform:translateY(-7px) rotate(-4deg)}100%{transform:none}}
 @keyframes sad{0%{transform:none}30%{transform:rotate(-6deg) translateY(3px)}65%{transform:rotate(3deg)}100%{transform:translateY(4px) scale(.96)}}
-.art{background-image:url(cardssheet.png);background-size:400% 400%;width:72px}
-.art.extra{background-image:url(moresheet.png)}
+.art{width:72px}
+
 .fox .mascot{width:100%}.fox .speech{left:50%;translate:-50% 0}
 .result .mascot{width:165px;margin:0 auto 15px}
 .ventry .art{width:56px}.ventry{gap:9px}.ventry details{min-width:0}.ventry details p{font-size:1rem}
@@ -158,3 +158,14 @@ nav{grid-template-columns:1fr 1.24fr 1fr 1fr 1fr}.nav span{font-size:clamp(.65re
  .scanPhone{flex-direction:column;text-align:center;gap:6px}
  .scanPhone img{max-width:100%}
 }
+
+.fallback{max-width:760px;margin:auto;padding:5vw}
+#courseIntro{margin-top:32px;padding:24px 2px;border-top:2px solid var(--line)}
+#courseIntro h1{font-size:1.45rem;margin-bottom:12px}
+#courseIntro p{margin:12px 0;font-size:1rem}
+.allTerms,.termLinks a{color:#086bb0;font-weight:850;text-decoration:none}
+.allTerms{display:inline-block;padding:6px 0}
+.termLinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.termLinks a{font-size:.92rem;padding:9px 14px;background:#f0f7ff;border-radius:12px}
+.allTerms:hover,.termLinks a:hover{text-decoration:underline}
+.mascot,.art{height:auto}

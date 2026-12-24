@@ -35,6 +35,7 @@ function phoneCard(place){
  return '<section class="phoneCard '+place+'"><h2>Установить на телефон</h2><div class="osChoices">'+choice('android','Android')+choice('iphone','iPhone')+'</div></section>'
 }
 
+const courseIntro=document.getElementById('courseIntro')?.outerHTML||'';
 function render(scroll=false){
  regen();save();
  if(session)return renderQuiz();
@@ -58,7 +59,7 @@ function map(){
  return '<div class="point" '+style+'>'+(active?button('lesson:'+idx,'Начать','start'):'')+button('lesson:'+idx,ic(active?'star':done?'check':'lock'),'node '+(active?'current':done?'done':'locked'),'title="'+label+'" aria-label="Урок '+(idx+1)+'. '+label+'"')+'</div>';
  }).join('');
  let path=svg('<path d="M294 102C263 150 178 181 174 340C174 450 246 523 306 578" fill="none" stroke="#e6ebf0" stroke-width="9" stroke-linecap="round" stroke-dasharray="4 19"/>','0 0 600 652').replace('<svg','<svg preserveAspectRatio="none" class="track"');
- return banner(j)+(unlocked()&&j===sections.length-1?button('examInfo',ic('crown')+'Контрольный экзамен','examTop wide'):'')+(base<=state.done&&state.done<base+4?'<div class="nextLabel">Урок '+(state.done+1)+' · '+lessons[state.done].title+'</div>':'')+'<div class="map">'+path+'<div class="fox"><span class="speech">'+['Айда!','Баско!','Глянь-ко!','Лико!','Ходко!','Айда!','Баско!','Так-то да!'][j]+'</span>'+mascot()+'</div><div class="trees">'+trees+'</div><div class="sprout a">'+grass+'</div><div class="sprout b">'+grass+'</div><div class="sprout c">'+grass+'</div>'+nodes+'</div>'+(j<sections.length-1?button('section:'+(j+1),'Раздел '+(j+2)+' · '+sections[j+1],'outline wide'):examPanel());
+ return banner(j)+(unlocked()&&j===sections.length-1?button('examInfo',ic('crown')+'Контрольный экзамен','examTop wide'):'')+(base<=state.done&&state.done<base+4?'<div class="nextLabel">Урок '+(state.done+1)+' · '+lessons[state.done].title+'</div>':'')+'<div class="map">'+path+'<div class="fox"><span class="speech">'+['Айда!','Баско!','Глянь-ко!','Лико!','Ходко!','Айда!','Баско!','Так-то да!'][j]+'</span>'+mascot()+'</div><div class="trees">'+trees+'</div><div class="sprout a">'+grass+'</div><div class="sprout b">'+grass+'</div><div class="sprout c">'+grass+'</div>'+nodes+'</div>'+(j<sections.length-1?button('section:'+(j+1),'Раздел '+(j+2)+' · '+sections[j+1],'outline wide'):examPanel())+courseIntro;
 }
 function goals(){let d=getDay();return [['bolt','Наберите '+state.goal+' XP',d.xp,state.goal],['target','Пройдите 2 урока',d.lessons,2],['crown','5 верных ответов подряд',d.best,5]]}
 function taskCard(){
@@ -80,15 +81,17 @@ function lives(){
  popup('<div class="big">'+ic('heart')+'</div><h2>Жизни · '+state.hearts+' из 5</h2><p>На каждом задании теряется не больше одной жизни. Если они закончатся, вы сможете завершить урок и повторить ошибки. В тренировках жизни не тратятся.</p>'+(state.hearts<5?'<p>Следующая жизнь через '+minutes+' мин. За тренировку можно вернуть одну сразу.</p>'+(state.gems>=5?button('refill','Все жизни за 5 '+ic('gem'),'primary wide'):'')+button('train:mix','Тренироваться','outline wide'):'')+(session?button('close','Продолжить','link'):''))
 }
 const norm=s=>normalize(s).replaceAll('ё','е').replace(/[-‐‑]/g,' ').replace(/\s+/g,' ').trim();
-const art=(w)=>w.pic<0?'':'<span role="img" aria-label="'+esc(w.r)+'" class="art '+(w.pic>=16?'extra':'')+'" style="background-position:'+((w.pic%4)*100/3)+'% '+(Math.floor(w.pic%16/4)*100/3)+'%"></span>';
-const mascot=(m='idle')=>'<span class="mascot '+m+'" role="img" aria-label="'+({idle:'Лисёнок из Дымкова',yes:'Лисёнок радуется',no:'Лисёнок загрустил'}[m])+'"></span>';
+const pictures=[["obutki-sapogi","красные резиновые сапоги"],["gomonok-koshelek","кошелёк с монетами"],["silki-tsyplyata","три жёлтых цыплёнка"],["alyabysh-karavay","круглый румяный каравай"],["baraluzhina-luzha","большая лужа с кругами на воде"],["vichka-vetka","тонкая ветка с листьями"],["teneta-pautina","паутина с пауком"],["krasnogolovik-podosinovik","подосиновик с красной шляпкой"],["gubnitsa-gribnoy-sup","миска грибного супа"],["zharekha-griby","жареные грибы на сковороде"],["kislenka-shchavel","листья щавеля"],["gorokhovitsa-sup","гороховый суп"],["lisaped-velosiped","красный велосипед"],["portki-shtany","синие штаны"],["vyodro-pogoda","солнечная поляна в ясную погоду"],["izgorod","деревянная ограда с калиткой"],["sokhach-los","лось с большими рогами"],["potka-ptitsa","воробей"],["mizgir-pauk","мохнатый паук"],["paut-slepen","слепень с прозрачными крыльями"],["ukhobotye-odezhda","рваная одежда"],["bakhary-lapti","пара плетёных лаптей"],["prometok-seno","большая копна сена"],["beremya-drov","охапка дров"],null,["permeni-pelmeni","тарелка пельменей"],["khrenoder","закуска из помидоров и хрена"],null,["obabok-podberezovik","подберёзовик"],["veres-mozhzhevelnik","ветка можжевельника с тёмными ягодами"],["kolotun-moroz","снежинка как символ сильного мороза"],["popleskunchiki-dozhdi","дождевые тучи над лужами"]];
+const art=(w)=>w.pic<0?'':'<img width="312" height="312" decoding="async" class="art" src="'+pictures[w.pic][0]+'.jpg" alt="'+esc((session?'':w.u+' — ')+pictures[w.pic][1])+'">';
+const moods={idle:['lisenok-dymkovo','Лисёнок в наряде с дымковским узором'],yes:['lisenok-raduetsya','Лисёнок радуется'],no:['lisenok-grustit','Лисёнок загрустил']};
+const mascot=(m='idle')=>'<img class="mascot '+m+'" src="'+moods[m][0]+'.jpg" width="724" height="724" alt="'+moods[m][1]+'">';
 const example=(w,j)=>w.examples[j].replace('_','<b>'+w.u.toLowerCase()+'</b>');
 const learnedPool=()=>words.filter(w=>w.i<=state.done||state.vyKnown.includes(w.id));
 const tip=['Рассмотрите картинки. Новое слово можно увидеть в предложении, раскрыв его в словаре.','Запоминайте слова по смыслу. Подсказка поможет вспомнить нужное значение.','Одно слово может иметь несколько значений. Обращайте внимание на ситуацию.','Попробуйте сначала ответить на вопрос сами, затем сравните варианты.','Обратите внимание, какое действие описано в предложении.','Различайте похвалу, дружеское обращение и насмешку.','Улавливайте оттенки значения по деталям разговора.','Восстановите выражения целиком. Вспомните, когда и кому так говорят.'];
 function entry(w){
  return '<div class="entry ventry">'+(w.pic>=0?button('zoom:'+w.id,art(w),'zoom','aria-label="Увеличить рисунок"'):'')+'<details><summary><b>'+w.u+'</b>'+(state.vyKnown.includes(w.id)?'<em>✓</em>':'')+'<span>'+w.r+'</span></summary><p>'+example(w,0)+'</p><p>'+example(w,1)+'</p></details>'+bookmark(w)+'</div>'
 }
-function dictionary(){return '<h1>Словарь</h1><p>'+words.length+' слов и выражений. Нажмите на слово, чтобы прочитать примеры.</p><label class="search">'+ic('search')+'<input id="query" type="search" placeholder="Слово или значение" aria-label="Поиск"></label><div class="chips vyFilters">'+['Все','Изученные','Избранное','Ошибки'].map(f=>button('filter:'+f,f,'chip '+(f===filter?'selected':''))).join('')+'</div><div id="list"></div><p>В разных районах значения могут отличаться. Часть слов встречается и в других говорах.</p>'+button('sources','Источники словаря','link')}
+function dictionary(){return '<h1>Словарь</h1><a class="allTerms" href="slovar.html">Все слова по алфавиту →</a><p>'+words.length+' слов и выражений. Нажмите на слово, чтобы прочитать примеры.</p><label class="search">'+ic('search')+'<input id="query" type="search" placeholder="Слово или значение" aria-label="Поиск"></label><div class="chips vyFilters">'+['Все','Изученные','Избранное','Ошибки'].map(f=>button('filter:'+f,f,'chip '+(f===filter?'selected':''))).join('')+'</div><div id="list"></div><p>В разных районах значения могут отличаться. Часть слов встречается и в других говорах.</p>'+button('sources','Источники словаря','link')}
 function fillDictionary(){
  const q=norm($('#query').value),pool={'Изученные':state.vyKnown,'Избранное':state.vySaved,'Ошибки':state.vyErrors}[filter];
  let h='';
@@ -459,11 +462,10 @@ async function prepareCard(r){
  }
  drawText('Г О В О Р Ы   В Я Т К И',151,39,accent);
  const img=new Image();
- const bg=getComputedStyle($('.diploma .mascot')).backgroundImage;
- img.src=bg.slice(4,-1).replace(/^["']|["']$/g,'');
+ img.src=moods[passed?'yes':'no'][0]+'.jpg';
  try{
- await img.decode();let w=img.naturalWidth/3;
- ctx.drawImage(img,passed?w:w*2,0,w,img.naturalHeight,331,188,418,418)
+ await img.decode();
+ ctx.drawImage(img,331,188,418,418)
  }catch{circle(540,390,138,'#ffb63c');drawText(String(r.total-r.errors),425,94,'white')}
  drawText(rankFor(r.errors),696,83);
  drawText(examStatus(r),779,51,accent);
@@ -514,3 +516,8 @@ document.addEventListener('keydown',e=>{
 });
 let date=day();setInterval(()=>{let h=state.hearts;regen();if(day()!==date||state.hearts!==h){date=day();if(!session&&page!=='settings'&&page!=='book')render();else if(!session&&$('.counter.heart'))$('.counter.heart').innerHTML=ic('heart')+state.hearts}},15000);
 render();
+const practiceLink=/^#tema-([1-9]|[12][0-9]|3[0-2])$/.exec(location.hash||'');
+if(practiceLink){
+ history.replaceState(null,'',location.pathname+location.search);
+ start(null,'topic',Number(practiceLink[1])-1)
+}
