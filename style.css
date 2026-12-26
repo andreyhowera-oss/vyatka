@@ -245,3 +245,24 @@ dialog .close{z-index:3}
 }
 @media(max-width:355px){.shelves{grid-template-columns:repeat(2,minmax(0,1fr))}.shelf{display:none}.portrait .mascot{width:75%}}
 @media(prefers-reduced-motion:reduce){.mascot{animation:none!important}}
+
+/* Портреты профиля */
+.profileName{flex:1;min-width:0}
+.profileName .link{color:#1073ac;text-align:left;font-size:.94rem}
+.avatarEdit,.avatarPic{display:block;aspect-ratio:1;border-radius:50%}
+.avatarEdit{width:76px;flex:none;border:2px solid #d5e8f5;box-shadow:0 3px #d5e8f5;padding:3px}
+.avatarEdit .mascot{width:100%}
+.avatarPic{width:100%;background-image:url(avatars-vyatka.jpg);background-size:500% 200%;background-repeat:no-repeat}
+dialog:has(.avatarPicker){max-width:min(94vw,460px);padding:24px 20px 14px;max-height:92dvh;overscroll-behavior:contain}
+.avatarPicker h3{margin:12px 0 5px;color:#51607b;font-size:1rem}
+.avatarPreview{width:clamp(72px,15dvh,124px);margin:14px auto 8px}
+.avatarPreview .mascot{width:100%}
+.avatarGroup{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.avatarChoice,.avatarPet{border:3px solid transparent;padding:2px;border-radius:50%;position:relative}
+.avatarChoice{display:block;aspect-ratio:1;width:100%}
+.avatarPet{width:100%;margin:16px 0 4px;min-height:48px;border-radius:16px;background:#f4f8fc;font-weight:900;color:#385777}
+.avatarPet .mascot{width:42px}
+.avatarPicker [aria-pressed=true]{border-color:#1bae80;background:#e8fff5}
+.avatarChoice[aria-pressed=true]:after{content:'✓';position:absolute;bottom:-4px;right:-4px;border-radius:50%;background:#128460;color:white;font-size:12px;font-weight:900;width:19px;line-height:19px;border:2px solid white}
+.avatarChoice:hover{background:#e2f5ff}
+@media(max-width:410px){dialog:has(.avatarPicker){padding:20px 12px 12px}.avatarGroup{gap:2px}.avatarChoice{padding:1px}.avatarEdit{width:64px}.avatarPicker h2{font-size:1.2rem}}

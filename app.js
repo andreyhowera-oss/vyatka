@@ -73,9 +73,33 @@ function bookmark(w){let saved=state.vySaved.includes(w.id);return iconBtn('star
 function wordCard(){let w=dailyWord();return '<section class="card vday"><div class="between"><h2>Слово дня</h2>'+bookmark(w)+'</div>'+art(w)+'<h3>'+w.u+'</h3>'+w.r+'<p>'+example(w,0)+'</p></section>'}
 function tasksPage(){return '<h1>Задания</h1>'+taskCard()+'<section class="panel"><h2>Ежедневная награда</h2><p>Выполните три задания до полуночи и заберите 10 кристаллов. За каждый урок вы получаете 20 XP, за тренировку — 10 XP.</p>'+button('home','К урокам')+'</section>'}
 function week(){return '<section class="card"><h2>Последние 7 дней</h2><div class="week">'+Array.from({length:7},(_,i)=>{let d=new Date();d.setDate(d.getDate()+i-6);return '<div>'+d.toLocaleDateString('ru',{weekday:'short'})+'<span class="'+(state.history[day(i-6)]?.lessons?'on':'')+'">'+d.getDate()+'</span></div>'}).join('')+'</div></section>'}
+const portraits=['Мужчина в красном картузе','Светловолосый мужчина','Мужчина с рыжей бородой','Мужчина в круглых очках','Дедушка с седыми усами','Женщина в красном платке','Женщина с косой','Рыжеволосая женщина','Женщина в круглых очках','Бабушка в сиреневом платке'];
+const validPortrait=i=>Number.isInteger(i)&&i>=0&&i<portraits.length;
+const currentPortrait=()=>validPortrait(state.avatar)?state.avatar:-1;
+function avatarIcon(i){
+ if(!validPortrait(i))return mascot();
+ return '<span class="avatarPic" role="img" aria-label="'+portraits[i]+'" style="background-position:'+i%5*25+'% '+Math.floor(i/5)*100+'%"></span>'
+}
+function profileHeader(){
+ return '<div class="profile">'+button('avatars',avatarIcon(currentPortrait()),'avatarEdit','aria-label="Выбрать аватарку"')+'<div class="profileName"><h2>'+esc(state.name)+'</h2>'+button('avatars','Сменить аватарку','link')+'</div>'+iconBtn('settings','settings','Настройки')+'</div>'
+}
+function avatarPicker(i=currentPortrait()){
+ if(i!==-1&&!validPortrait(i))return;
+ const choices=portraits.map((label,j)=>button('previewAvatar:'+j,avatarIcon(j),'avatarChoice','aria-pressed="'+(i===j)+'" aria-label="'+label+'"'));
+ const group=(title,list)=>'<h3>'+title+'</h3><div class="avatarGroup">'+list.join('')+'</div>';
+ popup('<div class="avatarPicker"><h2>Аватарка профиля</h2><div class="avatarPreview">'+avatarIcon(i)+'</div>'+group('Мужчины',choices.slice(0,5))+group('Женщины',choices.slice(5))+button('previewAvatar:-1',mascot()+'Мой спутник · '+activeLook().name,'avatarPet','aria-pressed="'+(i===-1)+'"')+button('saveAvatar:'+i,'Сохранить','primary wide',i===currentPortrait()?'disabled':'')+'</div>');
+ if(arguments.length)modal.querySelector?.('[aria-pressed="true"]')?.focus({preventScroll:true})
+}
+function saveAvatar(i){
+ if(page!=='user'||(i!==-1&&!validPortrait(i)))return;
+ try{localStorage.setItem(key,JSON.stringify({...state,avatar:i}))}
+ catch{return popup('<h2>Аватарка не сохранена</h2><p>Проверьте, разрешено ли сайту сохранять данные.</p>'+button('close','Закрыть','outline wide'))}
+ state.avatar=i;modal.close();render();toast('Аватарка сохранена')
+}
+
 function profile(){
  let xp=Object.values(state.history).reduce((a,d)=>a+d.xp,0);
- return '<h1>Профиль</h1><div class="profile">'+mascot()+'<h2>'+esc(state.name)+'</h2>'+iconBtn('settings','settings','Настройки')+'</div>'+button('wardrobe',ic('gem')+'Образы · '+activeLook().name,'outline wide')+'<div class="grid">'+[['bolt',xp,'Всего XP'],['fire',streak(),'Дней подряд'],['book',state.vyKnown.length,'Слов и выражений'],['target',state.done+' / '+lessons.length,'Уроков курса']].map(([icon,v,t])=>'<div class="panel">'+ic(icon)+'<strong>'+v+'</strong>'+t+'</div>').join('')+'</div>'+examPanel()+week()+'<p>Правильных ответов за всё время — '+state.correct+' из '+state.answers+'.</p>'
+ return '<h1>Профиль</h1>'+profileHeader()+button('wardrobe',ic('gem')+'Образы · '+activeLook().name,'outline wide')+'<div class="grid">'+[['bolt',xp,'Всего XP'],['fire',streak(),'Дней подряд'],['book',state.vyKnown.length,'Слов и выражений'],['target',state.done+' / '+lessons.length,'Уроков курса']].map(([icon,v,t])=>'<div class="panel">'+ic(icon)+'<strong>'+v+'</strong>'+t+'</div>').join('')+'</div>'+examPanel()+week()+'<p>Правильных ответов за всё время — '+state.correct+' из '+state.answers+'.</p>'
 }
 function settings(){return '<h1>Настройки</h1><label>Ваше имя<input id="name" value="'+esc(state.name)+'" maxlength="24"></label><h3>Цель на день</h3><div class="chips">'+[20,30,50].map(g=>button('goal:'+g,g+' XP','chip '+(state.goal===g?'selected':''))).join('')+'</div>'+button('apply','Сохранить')+'<p>Прогресс хранится на этом устройстве в текущем браузере. Задания обновляются в полночь по местному времени.</p>'+installPanel()+button('sources','Материалы курса','link')}
 function lives(){
@@ -456,6 +480,9 @@ if(k in tabs){page=k;modal.close();if(k==='home')section=Math.min(sections.lengt
  case 'train':return start(null,v,+z);
  case 'heart':return lives();
  case 'fire':return popup('<div class="big">'+ic('fire')+'</div><h2>Дней подряд · '+streak()+'</h2><p>Проходите хотя бы один урок или тренировку в день, чтобы поддерживать серию.</p>'+week());
+ case 'avatars':return avatarPicker();
+ case 'previewAvatar':return avatarPicker(n);
+ case 'saveAvatar':return saveAvatar(n);
  case 'wardrobe':return wardrobe(v==='back');
  case 'viewLook':return viewLook(v,z);
  case 'buyLook':return chooseLook(v,true);
