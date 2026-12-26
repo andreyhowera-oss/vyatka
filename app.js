@@ -20,7 +20,47 @@ function regen(){while(state.hearts<5&&Date.now()-state.at>=900000){state.hearts
 function toast(s){let t=$('#toast');t.textContent=s;t.className='show';clearTimeout(toastDelay);toastDelay=setTimeout(()=>t.className='',2700)}
 function button(action,label,cls='primary',more=''){return '<button class="'+cls+'" data-act="'+action+'" '+more+'>'+label+'</button>'}
 const iconBtn=(action,icon,label,cls='icon')=>button(action,ic(icon),cls,'aria-label="'+label+'" title="'+label+'"');
-const tabs={home:'Обучение',practice:'Тренировка',book:'Словарь',tasks:'Задания',user:'Профиль',settings:'Настройки'};
+icons.people='<g transform="rotate(-12 23 25)"><rect x="4" y="6" width="31" height="38" rx="6" fill="#ec7443"/><rect x="5" y="4" width="31" height="36" rx="5" fill="#ffb238"/></g><rect x="12" y="6" width="32" height="39" rx="6" fill="#9562de"/><rect x="15" y="9" width="26" height="31" rx="4" fill="#f3efff"/><circle cx="28" cy="19" r="6.5" fill="#9868e7"/><path d="M18 36a10 10 0 0 1 20 0" fill="#9868e7"/><circle cx="12" cy="11" r="6" fill="#fd6256"/><path d="M12 7l1.2 2.8L16 11l-2.8 1.2L12 15l-1.2-2.8L8 11l2.8-1.2z" fill="#fff"/>';
+let onlyMine=false;
+const serial=n=>'№ '+String(n+1).padStart(2,'0');
+const earned=p=>p.lesson<=state.done;
+const centuries={18:'XVIII',19:'XIX',20:'XX',21:'XXI'};
+const external=(href,text,cls)=>'<a class="'+cls+'" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(text)+' ↗</a>';
+function personSource(p,small=false){
+ const kind=p.art?'портрета':'фото';
+ return external(p.source,'Источник '+kind+(small?'':' · '+p.site),'peopleSource')+
+ (!small&&p.credit?'<small>'+esc(p.credit)+(p.lic?' · '+external('https://creativecommons.org/licenses/'+p.lic+'/','CC '+p.lic.toUpperCase().replace('/',' '),''):'')+'</small>':'')
+}
+function personTile(p,n){
+ const number='<span class="albumNo">'+serial(n)+'</span>';
+ if(!earned(p))return '<div class="pTile sealed" aria-label="Карточка '+(n+1)+' откроется после урока '+p.lesson+'"><div class="pPhoto">'+number+'<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#fff"/><path d="M21 32v-8a11 11 0 0 1 22 0v8" stroke="#9584bc" stroke-width="5" fill="none"/><rect x="15" y="28" width="34" height="25" rx="7" fill="#ab9ad4"/><circle cx="32" cy="39" r="4" fill="#fff"/><path d="M32 40v5" stroke="white" stroke-width="4" stroke-linecap="round"/></svg></div><b>Урок '+p.lesson+'</b></div>';
+ return '<div class="pTile found">'+button('person:'+n,'<span class="pPhoto">'+number+'<img alt="" loading="lazy" src="'+vyImages[p.pic]+'" style="object-position:'+p.focus+'% 26%"></span><b>'+esc(p.short)+'</b>','seePerson','aria-label="Открыть карточку '+(n+1)+' — '+esc(p.short)+'"')+personSource(p,true)+'</div>'
+}
+function peoplePage(){
+ const count=vyPeople.filter(earned).length;
+ const header='<section class="peopleHead"><div>'+ic('people')+'<h1>Люди Вятки</h1><strong>'+count+' / '+vyPeople.length+'</strong></div><progress aria-label="Собрано карточек" max="'+vyPeople.length+'" value="'+count+'"></progress><p>'+(count===vyPeople.length?'Коллекция собрана! Нажмите на портрет, чтобы прочитать историю.':'За каждый новый урок вы получаете две карточки. Нажмите на открытый портрет, чтобы узнать больше.')+'</p></section>';
+ const filter=count&&count<vyPeople.length?button('collected',onlyMine?'Показать все карточки':'Только открытые · '+count,'peopleFilter','aria-pressed="'+onlyMine+'"'):'';
+ let grid='',prev=0;
+ vyPeople.forEach((p,n)=>{
+  if(count&&onlyMine&&!earned(p))return;
+  const c=Math.ceil(p.year/100);
+  if(prev!==c){grid+=(prev?'</div></section>':'')+'<section class="era"><h2>'+centuries[c]+' век</h2><div class="pGrid">';prev=c}
+  grid+=personTile(p,n)
+ });
+ return '<div class="peopleAlbum">'+header+filter+grid+'</div></section></div>'
+}
+function showPerson(n){
+ const p=vyPeople[n];if(!p||!earned(p))return;
+ const open=vyPeople.map((x,i)=>earned(x)?i:-1).filter(i=>i>=0),idx=open.indexOf(n);
+ const nav=open.length<2?'':'<div class="pNav">'+button('person:'+open[(idx+open.length-1)%open.length],'← Назад','')+button('person:'+open[(idx+1)%open.length],'Дальше →','')+'</div>';
+ popup('<article class="pDetail"><div class="pKicker">Люди Вятки · '+serial(n)+'</div><figure><img src="'+vyImages[p.pic]+'" alt="'+esc(p.full)+'"><figcaption>'+personSource(p)+'</figcaption></figure><h2>'+esc(p.full)+'</h2><div class="pYear">'+p.year+' г. р. · '+p.field+'</div><p>'+esc(p.desc)+'</p><div class="pPlace">'+esc(p.place)+'</div>'+external(p.url,'Подробнее о человеке','pBio')+nav+'</article>');
+ if(modal.querySelector)modal.querySelector('.close')?.focus({preventScroll:true})
+}
+function peoplePrize(lesson){
+ return '<section class="pPrize"><h3>Две новые карточки в «Людях Вятки»</h3><div class="pGrid">'+vyPeople.map((p,n)=>p.lesson===lesson?personTile(p,n):'').join('')+'</div></section>'
+}
+
+const tabs={home:'Обучение',practice:'Тренировка',book:'Словарь',people:'Люди',tasks:'Задания',user:'Профиль',settings:'Настройки'};
 function popup(html){modal.innerHTML=iconBtn('close','close','Закрыть','close icon')+html;if(!modal.open)modal.showModal();modal.scrollTop=0}
 function phoneIcon(platform){
  const path=platform==='android'
@@ -43,7 +83,7 @@ function render(scroll=false){
  regen();save();
  if(session)return renderQuiz();
  let s=state;
- root.innerHTML='<aside><button class="brand" data-act="home"><img src="logo.svg" alt="">Вятка</button><nav>'+Object.entries(tabs).map(([id,t])=>button(id,ic(id)+'<span>'+t+'</span>','nav '+(page===id?'active':''),'aria-label="'+t+'"'+(page===id?' aria-current="page"':''))).join('')+'</nav></aside><div class="shell"><header><div class="top">'+button('course',ic('vy')+'<span>Говоры<span class="lang"> Вятки</span></span>'+ic('down'),'language')+'<div class="stats">'+[['fire',streak(),'Дни подряд'],['gem',s.gems,'Кристаллы'],['heart',s.hearts,'Жизни']].map(([n,k,t])=>button(n,ic(n)+k,'counter '+n,'aria-label="'+t+' '+k+'" title="'+t+'"')).join('')+'</div></div></header><div class="layout"><main>'+(page==='home'?phoneCard('mobilePhone'):'')+({home:map,practice,book:dictionary,user:profile,tasks:tasksPage,settings}[page])()+'</main><div class="side">'+(page==='tasks'?week():taskCard())+wordCard()+(page==='home'?phoneCard('desktopPhone'):'')+'</div></div></div>';
+ root.innerHTML='<aside><button class="brand" data-act="home"><img src="logo.svg" alt="">Вятка</button><nav>'+Object.entries(tabs).map(([id,t])=>button(id,ic(id)+'<span>'+t+'</span>','nav '+(page===id?'active':''),'aria-label="'+t+'"'+(page===id?' aria-current="page"':''))).join('')+'</nav></aside><div class="shell"><header><div class="top">'+button('course',ic('vy')+'<span>Говоры<span class="lang"> Вятки</span></span>'+ic('down'),'language')+'<div class="stats">'+[['fire',streak(),'Дни подряд'],['gem',s.gems,'Кристаллы'],['heart',s.hearts,'Жизни']].map(([n,k,t])=>button(n,ic(n)+k,'counter '+n,'aria-label="'+t+' '+k+'" title="'+t+'"')).join('')+'</div></div></header><div class="layout"><main>'+(page==='home'?phoneCard('mobilePhone'):'')+({home:map,practice,book:dictionary,people:peoplePage,user:profile,tasks:tasksPage,settings}[page])()+'</main><div class="side">'+(page==='tasks'?week():taskCard())+wordCard()+(page==='home'?phoneCard('desktopPhone'):'')+'</div></div></div>';
  if(page==='book')fillDictionary();
  if(!storageOK)root.insertAdjacentHTML('beforeend','<div class="notice">Хранилище недоступно. Прогресс сохранится только до закрытия страницы.</div>');
  if(scroll)window.scrollTo(0,0);
@@ -427,10 +467,12 @@ function finish(){
  state.gems+=s.kind?1:3;save();
  const showThanks=firstCompletion&&(state.done%5===0||state.done===lessons.length);
  const report=s.missed.length?'<h3>Разобрали ошибки</h3>'+s.missed.map(id=>'<div class="entry"><b>'+word(id).u+'</b><span>'+word(id).r+'</span></div>').join(''):'<p>Все задания с первой попытки!</p>';
- root.innerHTML='<div class="result">'+mascot('yes')+'<h1>'+(s.kind?'Тренировка завершена!':state.done===lessons.length?'Все уроки пройдены!':'Урок пройден!')+'</h1><div class="prizes"><b>'+ic('bolt')+'+'+xp+' XP</b><b>'+ic('target')+Math.round(100*(state.correct-s.before)/Math.max(s.tries,1))+'%</b><b>'+ic('gem')+'+'+(s.kind?1:3)+'</b></div>'+report+(!s.kind&&unlocked()&&s.i===lessons.length-1?button('examInfo','К экзамену','primary wide')+button('quit','К карте','link'):button('quit','Продолжить','primary wide'))+(showThanks?thanksWidget():'')+'</div>';window.scrollTo(0,0)
+ root.innerHTML='<div class="result">'+mascot('yes')+'<h1>'+(s.kind?'Тренировка завершена!':state.done===lessons.length?'Все уроки пройдены!':'Урок пройден!')+'</h1><div class="prizes"><b>'+ic('bolt')+'+'+xp+' XP</b><b>'+ic('target')+Math.round(100*(state.correct-s.before)/Math.max(s.tries,1))+'%</b><b>'+ic('gem')+'+'+(s.kind?1:3)+'</b></div>'+(firstCompletion?peoplePrize(state.done):"")+report+(!s.kind&&unlocked()&&s.i===lessons.length-1?button('examInfo','К экзамену','primary wide')+button('quit','К карте','link'):button('quit','Продолжить','primary wide'))+(showThanks?thanksWidget():'')+'</div>';window.scrollTo(0,0)
 }
 function act(a){
  let [k,v,z]=a.split(':'),n=Number(v),s=session;
+ if(k==='person'&&(!s||s.finished))return showPerson(n);
+ if(k==='collected'&&!s){onlyMine=!onlyMine;render();return}
  if(k==='close')return modal.close();
  if(k==='examInfo'&&(!s||s.finished))return examInfo();
  if(k==='examStart'&&(!s||s.finished))return examStart();
@@ -641,6 +683,7 @@ document.addEventListener('keydown',e=>{
  if(!session.feedback&&e.target.tagName!=='INPUT'&&/^[1-4]$/.test(e.key))document.querySelectorAll('[data-act^="pick:"]')[Number(e.key)-1]?.click()
 });
 let date=day();setInterval(()=>{let h=state.hearts;regen();if(day()!==date||state.hearts!==h){date=day();if(!session&&page!=='settings'&&page!=='book')render();else if(!session&&$('.counter.heart'))$('.counter.heart').innerHTML=ic('heart')+state.hearts}},15000);
+if(location.hash==='#people')page='people';
 render();
 const practiceLink=/^#tema-([1-9]|[12][0-9]|3[0-2])$/.exec(location.hash||'');
 if(practiceLink){
