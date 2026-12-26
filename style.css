@@ -268,6 +268,15 @@ dialog:has(.avatarPicker){max-width:min(94vw,460px);padding:24px 20px 14px;max-h
 @media(max-width:410px){dialog:has(.avatarPicker){padding:20px 12px 12px}.avatarGroup{gap:2px}.avatarChoice{padding:1px}.avatarEdit{width:64px}.avatarPicker h2{font-size:1.2rem}}
 
 /* Люди Вятки */
+.nav.peopleUnread span{position:relative}
+.nav.peopleUnread span::after{content:"";position:absolute;left:calc(100% + 5px);top:0;width:10px;height:10px;border-radius:50%;background:#ed2539;box-shadow:0 0 0 2px white;pointer-events:none}
+@media(max-width:680px){
+ .nav.peopleUnread span::after{left:calc(100% + 2px);top:-2px;width:7px;height:7px;box-shadow:0 0 0 1.5px white}
+}
+@media(min-width:681px) and (max-width:1040px){
+ .nav.peopleUnread span::after{display:none}
+ .nav.peopleUnread::after{content:"";position:absolute;left:calc(50% + 9px);top:calc(50% - 18px);width:10px;height:10px;border-radius:50%;background:#ed2539;box-shadow:0 0 0 2px white;pointer-events:none}
+}
 @media(min-width:1041px){aside{overflow-y:auto}}
 @media(min-width:681px) and (max-height:620px){nav{gap:3px}.nav{min-height:43px}.brand{margin-block:10px}}
 @media(max-width:680px){

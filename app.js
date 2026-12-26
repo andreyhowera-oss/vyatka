@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s),root=$('#app'),modal=$('#modal');
 const day=(offset=0)=>{let d=new Date();d.setDate(d.getDate()+offset);return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')};
 const todayIndex=()=>{let [y,m,d]=day().split('-');return Date.UTC(y,m-1,d)/86400000};
 const key='vyatka-course-2';
-let state={vySaved:[],vyKnown:[],vyErrors:[],vySeen:{},first:todayIndex(),hearts:5,at:0,done:0,gems:0,history:{},chests:[],mistakes:[],saved:[],learned:[],goal:30,name:'Ученик',answers:0,correct:0},storageOK=true;
+let state={vySaved:[],vyKnown:[],vyErrors:[],vySeen:{},first:todayIndex(),hearts:5,at:0,done:0,peopleSeenThrough:0,gems:0,history:{},chests:[],mistakes:[],saved:[],learned:[],goal:30,name:'Ученик',answers:0,correct:0},storageOK=true;
 try{const fresh=localStorage.getItem(key);
  if(fresh)Object.assign(state,JSON.parse(fresh));
  else{
@@ -24,6 +24,13 @@ icons.people='<g transform="rotate(-12 23 25)"><rect x="4" y="6" width="31" heig
 let onlyMine=false;
 const serial=n=>'№ '+String(n+1).padStart(2,'0');
 const earned=p=>p.lesson<=state.done;
+function navItem([id,title]){
+ const fresh=id==='people'&&vyPeople.some(p=>earned(p)&&p.lesson>state.peopleSeenThrough);
+ const label=fresh?title+', есть новые карточки':title;
+ return button(id,ic(id)+'<span>'+title+'</span>',
+  'nav'+(page===id?' active':'')+(fresh?' peopleUnread':''),
+  'aria-label="'+label+'"'+(page===id?' aria-current="page"':''))
+}
 const centuries={18:'XVIII',19:'XIX',20:'XX',21:'XXI'};
 const external=(href,text,cls)=>'<a class="'+cls+'" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+esc(text)+' ↗</a>';
 function personSource(p,small=false){
@@ -80,10 +87,11 @@ function thanksWidget(){
  return '<a href="spasibo.html" class="thanks"><span class="thanksBadge">'+ic('heart')+'</span><span>Поблагодарить автора</span><span aria-hidden="true">›</span></a>'
 }
 function render(scroll=false){
+ if(!session&&page==='people')state.peopleSeenThrough=state.done;
  regen();save();
  if(session)return renderQuiz();
  let s=state;
- root.innerHTML='<aside><button class="brand" data-act="home"><img src="logo.svg" alt="">Вятка</button><nav>'+Object.entries(tabs).map(([id,t])=>button(id,ic(id)+'<span>'+t+'</span>','nav '+(page===id?'active':''),'aria-label="'+t+'"'+(page===id?' aria-current="page"':''))).join('')+'</nav></aside><div class="shell"><header><div class="top">'+button('course',ic('vy')+'<span>Говоры<span class="lang"> Вятки</span></span>'+ic('down'),'language')+'<div class="stats">'+[['fire',streak(),'Дни подряд'],['gem',s.gems,'Кристаллы'],['heart',s.hearts,'Жизни']].map(([n,k,t])=>button(n,ic(n)+k,'counter '+n,'aria-label="'+t+' '+k+'" title="'+t+'"')).join('')+'</div></div></header><div class="layout"><main>'+(page==='home'?phoneCard('mobilePhone'):'')+({home:map,practice,book:dictionary,people:peoplePage,user:profile,tasks:tasksPage,settings}[page])()+'</main><div class="side">'+(page==='tasks'?week():taskCard())+wordCard()+(page==='home'?phoneCard('desktopPhone'):'')+'</div></div></div>';
+ root.innerHTML='<aside><button class="brand" data-act="home"><img src="logo.svg" alt="">Вятка</button><nav>'+Object.entries(tabs).map(navItem).join('')+'</nav></aside><div class="shell"><header><div class="top">'+button('course',ic('vy')+'<span>Говоры<span class="lang"> Вятки</span></span>'+ic('down'),'language')+'<div class="stats">'+[['fire',streak(),'Дни подряд'],['gem',s.gems,'Кристаллы'],['heart',s.hearts,'Жизни']].map(([n,k,t])=>button(n,ic(n)+k,'counter '+n,'aria-label="'+t+' '+k+'" title="'+t+'"')).join('')+'</div></div></header><div class="layout"><main>'+(page==='home'?phoneCard('mobilePhone'):'')+({home:map,practice,book:dictionary,people:peoplePage,user:profile,tasks:tasksPage,settings}[page])()+'</main><div class="side">'+(page==='tasks'?week():taskCard())+wordCard()+(page==='home'?phoneCard('desktopPhone'):'')+'</div></div></div>';
  if(page==='book')fillDictionary();
  if(!storageOK)root.insertAdjacentHTML('beforeend','<div class="notice">Хранилище недоступно. Прогресс сохранится только до закрытия страницы.</div>');
  if(scroll)window.scrollTo(0,0);
