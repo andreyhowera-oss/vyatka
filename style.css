@@ -177,3 +177,71 @@ nav{grid-template-columns:1fr 1.24fr 1fr 1fr 1fr}.nav span{font-size:clamp(.65re
 .thanks:hover{background:#ffe9e8}.thanks:active{transform:translateY(2px);box-shadow:0 2px #ffc8cc}
 .thanks:focus-visible{outline:3px solid #65beff;outline-offset:3px}
 @media(max-width:380px){.thanks{gap:8px;font-size:.95rem;padding:10px}.thanksBadge{width:34px;height:34px}}
+
+/* Спутники */
+.mascot{background-repeat:no-repeat}
+.fox{flex-direction:column;gap:7px;z-index:1}
+.fox .shopTag,.purse{background:#e8f7ff;color:#096798;border:2px solid #a3dffc;box-shadow:0 3px #8bceef;border-radius:20px;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-weight:900;padding:6px 12px;font-size:.94rem}
+.shopTag svg,.jewel svg{width:21px;height:21px}
+.profile .mascot{width:70px}
+.intro>.mascot{float:right;width:68px;margin:0 0 8px 12px}
+.intro>.entry{clear:both}
+.mascot.friend-bear,.mascot.friend-moose{--tilt:4deg;--leap:-8%;--pace:3.7s}
+.mascot.friend-squirrel,.mascot.friend-hare,.mascot.friend-music{--tilt:-9deg;--leap:-21%;--pace:2.5s}
+.mascot.friend-snow,.mascot.friend-owl,.mascot.friend-lynx{--tilt:6deg;--leap:-16%;--pace:4s}
+.fox .idle,.intro>.idle{animation:greet var(--pace,3s) ease-in-out infinite}
+.showcase .idle,.lookCard:hover .idle{animation:greet 1.3s ease-in-out}
+.mascot.yes{animation-name:cheer}
+@keyframes greet{0%,48%,100%{transform:none}12%{transform:rotate(var(--tilt,-6deg)) translateY(-3%)}23%{transform:rotate(3deg)}33%{transform:rotate(-2deg)}}
+@keyframes cheer{0%{transform:scale(1.05,.9)}34%{transform:translateY(var(--leap,-14%)) rotate(var(--tilt,-6deg))}65%{transform:scale(1.04,.94)}82%{transform:translateY(-4%) rotate(2deg)}100%{transform:none}}
+dialog:has(.wardrobe){max-width:min(632px,95vw);padding:24px;overscroll-behavior:contain}
+dialog:has(.fitting){padding:20px;overscroll-behavior:contain}
+dialog .close{z-index:3}
+.wardrobe h2{font-size:1.55rem}
+.collection,.shopNav,.poses,.remaining,.missing,.jewel{display:flex;align-items:center;gap:6px}
+.collection,.shopNav{justify-content:space-between;color:#5a6981;font-weight:800;margin:10px 0}
+.purse{padding:4px 11px}
+.jewel{display:inline-flex;vertical-align:middle;font-weight:900;gap:4px}
+.shelves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.tier0{--pastel:#effbf7;--hue:#17795f;--pattern:#a0e5d1}
+.tier1{--pastel:#edf7ff;--hue:#156ba8;--pattern:#9edbff}
+.tier2{--pastel:#f8f2ff;--hue:#7952bf;--pattern:#d8bfff}
+.tier3{--pastel:#fff7e2;--hue:#a75509;--pattern:#ffcf63}
+.shelf{grid-column:1/-1;color:var(--hue);font-size:1.04rem;display:flex;align-items:center;gap:8px;margin-top:8px}
+.shelf:after{content:'';flex:1;height:3px;border-radius:3px;background:var(--pastel)}
+.lookCard{flex-direction:column;justify-content:start;padding:5px 5px 11px;gap:5px;border:2px solid var(--line);border-radius:20px;box-shadow:0 3px var(--line);font-size:1.07rem}
+.portrait,.showcase{display:grid;width:100%;place-items:center;position:relative;isolation:isolate;border-radius:15px;background:var(--pastel);overflow:hidden}
+.portrait:before,.showcase:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 5% 90%,var(--pattern) 0 5%,transparent 5.5% 9%,var(--pattern) 9.5% 13%,transparent 13.5%),radial-gradient(circle at 95% 12%,var(--pattern) 0 4%,transparent 4.5% 7%,var(--pattern) 7.5% 11%,transparent 11.5%);opacity:.48}
+.portrait .mascot{width:66%;margin:7% auto 5%}
+.badge{display:inline-flex;align-items:center;justify-content:center;color:#156ba8;background:#ebf7ff;min-height:28px;border-radius:18px;font-size:.88rem;padding:3px 11px;font-weight:900}
+.wearing{border-color:#28ba84;box-shadow:0 3px #1a9d6d}
+.wearing .badge{background:#dcfae9;color:#116943}
+.acquired .badge{background:#f1f3f6;color:#535f74}
+.shopNav{margin:0 40px 13px 0;min-height:28px}
+.backLooks{font-weight:900;color:#116ea9;min-height:32px}
+.showcase{padding:14px 0 12px;color:var(--hue);font-size:.94rem}
+.showcase h2{margin:0 0 4px;color:var(--ink);font-size:1.45rem}
+.showcase .mascot{width:min(65%,205px,27dvh);margin:16px auto 0}
+.showcase .yes{margin-bottom:5px}
+.fitting{text-align:center}
+.poses{margin:15px 0 11px}
+.pose{flex:1;border:2px solid var(--line);color:#51607b;border-radius:14px;min-height:42px;font-size:.94rem;font-weight:900}
+.pose[aria-pressed=true]{background:#e8f6ff;border-color:#78cfff;color:#0163a1}
+.pose.yes[aria-pressed=true]{background:#e3fcf1;border-color:#50d49f;color:#147251}
+.pose.no[aria-pressed=true]{background:#fff0ee;border-color:#ffaba5;color:#ad302b}
+.missing,.remaining{justify-content:center;color:#53617a;font-size:.95rem}
+.fitting .missing{margin:10px auto 0}
+.greeting{min-height:2.6em;display:grid;align-content:center;font-size:1.02rem;line-height:1.3;font-weight:800}
+@media(max-width:520px){
+ dialog:has(.wardrobe){padding:20px 12px}
+ dialog:has(.fitting){padding:16px 13px}
+ .wardrobe h2{font-size:1.3rem}
+ .shelves{gap:9px}
+ .lookCard{padding:4px 2px 8px;gap:5px;font-size:clamp(.79rem,3.8vw,1rem);border-radius:15px}
+ .portrait .mascot{width:90%}
+ .badge{font-size:clamp(.69rem,3vw,.84rem);padding:2px 4px}
+ .fox .shopTag{font-size:.82rem;padding:5px 8px}
+ .pose{font-size:.86rem}
+}
+@media(max-width:355px){.shelves{grid-template-columns:repeat(2,minmax(0,1fr))}.shelf{display:none}.portrait .mascot{width:75%}}
+@media(prefers-reduced-motion:reduce){.mascot{animation:none!important}}

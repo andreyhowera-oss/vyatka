@@ -62,7 +62,7 @@ function map(){
  return '<div class="point" '+style+'>'+(active?button('lesson:'+idx,'Начать','start'):'')+button('lesson:'+idx,ic(active?'star':done?'check':'lock'),'node '+(active?'current':done?'done':'locked'),'title="'+label+'" aria-label="Урок '+(idx+1)+'. '+label+'"')+'</div>';
  }).join('');
  let path=svg('<path d="M294 102C263 150 178 181 174 340C174 450 246 523 306 578" fill="none" stroke="#e6ebf0" stroke-width="9" stroke-linecap="round" stroke-dasharray="4 19"/>','0 0 600 652').replace('<svg','<svg preserveAspectRatio="none" class="track"');
- return banner(j)+(unlocked()&&j===sections.length-1?button('examInfo',ic('crown')+'Контрольный экзамен','examTop wide'):'')+(base<=state.done&&state.done<base+4?'<div class="nextLabel">Урок '+(state.done+1)+' · '+lessons[state.done].title+'</div>':'')+'<div class="map">'+path+'<div class="fox"><span class="speech">'+['Айда!','Баско!','Глянь-ко!','Лико!','Ходко!','Айда!','Баско!','Так-то да!'][j]+'</span>'+mascot()+'</div><div class="trees">'+trees+'</div><div class="sprout a">'+grass+'</div><div class="sprout b">'+grass+'</div><div class="sprout c">'+grass+'</div>'+nodes+'</div>'+(j<sections.length-1?button('section:'+(j+1),'Раздел '+(j+2)+' · '+sections[j+1],'outline wide'):examPanel())+courseIntro;
+ return banner(j)+(unlocked()&&j===sections.length-1?button('examInfo',ic('crown')+'Контрольный экзамен','examTop wide'):'')+(base<=state.done&&state.done<base+4?'<div class="nextLabel">Урок '+(state.done+1)+' · '+lessons[state.done].title+'</div>':'')+'<div class="map">'+path+'<button class="fox" data-act="wardrobe" aria-label="Образы · '+activeLook().name+'"><span class="speech">'+['Айда!','Баско!','Глянь-ко!','Лико!','Ходко!','Айда!','Баско!','Так-то да!'][j]+'</span>'+mascot()+'<span class="shopTag">'+ic('gem')+'Образы</span></button><div class="trees">'+trees+'</div><div class="sprout a">'+grass+'</div><div class="sprout b">'+grass+'</div><div class="sprout c">'+grass+'</div>'+nodes+'</div>'+(j<sections.length-1?button('section:'+(j+1),'Раздел '+(j+2)+' · '+sections[j+1],'outline wide'):examPanel())+courseIntro;
 }
 function goals(){let d=getDay();return [['bolt','Наберите '+state.goal+' XP',d.xp,state.goal],['target','Пройдите 2 урока',d.lessons,2],['crown','5 верных ответов подряд',d.best,5]]}
 function taskCard(){
@@ -75,7 +75,7 @@ function tasksPage(){return '<h1>Задания</h1>'+taskCard()+'<section class
 function week(){return '<section class="card"><h2>Последние 7 дней</h2><div class="week">'+Array.from({length:7},(_,i)=>{let d=new Date();d.setDate(d.getDate()+i-6);return '<div>'+d.toLocaleDateString('ru',{weekday:'short'})+'<span class="'+(state.history[day(i-6)]?.lessons?'on':'')+'">'+d.getDate()+'</span></div>'}).join('')+'</div></section>'}
 function profile(){
  let xp=Object.values(state.history).reduce((a,d)=>a+d.xp,0);
- return '<h1>Профиль</h1><div class="profile"><img src="logo.svg" alt=""><h2>'+esc(state.name)+'</h2>'+iconBtn('settings','settings','Настройки')+'</div><div class="grid">'+[['bolt',xp,'Всего XP'],['fire',streak(),'Дней подряд'],['book',state.vyKnown.length,'Слов и выражений'],['target',state.done+' / '+lessons.length,'Уроков курса']].map(([icon,v,t])=>'<div class="panel">'+ic(icon)+'<strong>'+v+'</strong>'+t+'</div>').join('')+'</div>'+examPanel()+week()+'<p>Правильных ответов за всё время — '+state.correct+' из '+state.answers+'.</p>'
+ return '<h1>Профиль</h1><div class="profile">'+mascot()+'<h2>'+esc(state.name)+'</h2>'+iconBtn('settings','settings','Настройки')+'</div>'+button('wardrobe',ic('gem')+'Образы · '+activeLook().name,'outline wide')+'<div class="grid">'+[['bolt',xp,'Всего XP'],['fire',streak(),'Дней подряд'],['book',state.vyKnown.length,'Слов и выражений'],['target',state.done+' / '+lessons.length,'Уроков курса']].map(([icon,v,t])=>'<div class="panel">'+ic(icon)+'<strong>'+v+'</strong>'+t+'</div>').join('')+'</div>'+examPanel()+week()+'<p>Правильных ответов за всё время — '+state.correct+' из '+state.answers+'.</p>'
 }
 function settings(){return '<h1>Настройки</h1><label>Ваше имя<input id="name" value="'+esc(state.name)+'" maxlength="24"></label><h3>Цель на день</h3><div class="chips">'+[20,30,50].map(g=>button('goal:'+g,g+' XP','chip '+(state.goal===g?'selected':''))).join('')+'</div>'+button('apply','Сохранить')+'<p>Прогресс хранится на этом устройстве в текущем браузере. Задания обновляются в полночь по местному времени.</p>'+installPanel()+button('sources','Материалы курса','link')}
 function lives(){
@@ -87,7 +87,96 @@ const norm=s=>normalize(s).replaceAll('ё','е').replace(/[-‐‑]/g,' ').repla
 const pictures=[["obutki-sapogi","красные резиновые сапоги"],["gomonok-koshelek","кошелёк с монетами"],["silki-tsyplyata","три жёлтых цыплёнка"],["alyabysh-karavay","круглый румяный каравай"],["baraluzhina-luzha","большая лужа с кругами на воде"],["vichka-vetka","тонкая ветка с листьями"],["teneta-pautina","паутина с пауком"],["krasnogolovik-podosinovik","подосиновик с красной шляпкой"],["gubnitsa-gribnoy-sup","миска грибного супа"],["zharekha-griby","жареные грибы на сковороде"],["kislenka-shchavel","листья щавеля"],["gorokhovitsa-sup","гороховый суп"],["lisaped-velosiped","красный велосипед"],["portki-shtany","синие штаны"],["vyodro-pogoda","солнечная поляна в ясную погоду"],["izgorod","деревянная ограда с калиткой"],["sokhach-los","лось с большими рогами"],["potka-ptitsa","воробей"],["mizgir-pauk","мохнатый паук"],["paut-slepen","слепень с прозрачными крыльями"],["ukhobotye-odezhda","рваная одежда"],["bakhary-lapti","пара плетёных лаптей"],["prometok-seno","большая копна сена"],["beremya-drov","охапка дров"],null,["permeni-pelmeni","тарелка пельменей"],["khrenoder","закуска из помидоров и хрена"],null,["obabok-podberezovik","подберёзовик"],["veres-mozhzhevelnik","ветка можжевельника с тёмными ягодами"],["kolotun-moroz","снежинка как символ сильного мороза"],["popleskunchiki-dozhdi","дождевые тучи над лужами"]];
 const art=(w)=>w.pic<0?'':'<img width="312" height="312" decoding="async" class="art" src="'+pictures[w.pic][0]+'.jpg" alt="'+esc((session?'':w.u+' — ')+pictures[w.pic][1])+'">';
 const moods={idle:['lisenok-dymkovo','Лисёнок в наряде с дымковским узором'],yes:['lisenok-raduetsya','Лисёнок радуется'],no:['lisenok-grustit','Лисёнок загрустил']};
-const mascot=(m='idle')=>'<img class="mascot '+m+'" src="'+moods[m][0]+'.jpg" width="724" height="724" alt="'+moods[m][1]+'">';
+// Each row contains the greeting, success and retry poses, in that order.
+const looks=[
+ ['fox','Огонёк','Дымковский лисёнок',0,0,0,'Айда учить вятские слова!'],
+ ['scarf','Марфуша','Лисичка в платочке',3,1,0,'Поболтаем по-вятски?'],
+ ['bear','Потап','Медвежонок',6,1,1,'Слово за словом — и дело в шляпе!'],
+ ['hare','Дуня','Зайка с бантом',9,1,2,'Прыг-скок, и мы на уроке!'],
+ ['wolf','Егор','Волчонок в картузе',12,2,0,'Глянь-ко, сколько слов нас ждёт!'],
+ ['squirrel','Ася','Белочка в бусах',16,2,1,'Соберём слова про запас?'],
+ ['badger','Проша','Барсучок-художник',20,2,2,'Я рисую узоры, а ты собираешь слова!'],
+ ['music','Тимоша','Лисёнок с балалайкой',25,4,0,'С тебя словечко, с меня частушка!'],
+ ['snow','Морозка','Зимняя лисичка',32,4,1,'Мороз щиплет за нос, а мы учимся!'],
+ ['owl','Снежана','Полярная совушка',45,3,0,'Днём и ночью я за новые слова!'],
+ ['moose','Яромир','Лось-княжич',60,3,1,'Айда в лес по следам старых слов!'],
+ ['lynx','Злата','Рысь-царица',80,3,2,'Покажем, как на Вятке говорят?']
+].map(([id,name,title,price,sheet,row,hello],i)=>({id,name,title,price,sheet,row,hello,tier:Math.floor(i/3)}));
+const tiers=['Классические','Редкие','Сказочные','Легендарные'];
+const findLook=id=>looks.find(l=>l.id===id);
+const ownedIds=ids=>looks.filter(l=>!l.price||(Array.isArray(ids)&&ids.includes(l.id))).map(l=>l.id);
+state.ownedLooks=ownedIds(state.ownedLooks);
+if(!state.ownedLooks.includes(state.look))state.look='fox';
+const activeLook=()=>findLook(state.look)||looks[0];
+function frame(l,m){
+ const col=['idle','yes','no'].indexOf(m),rows=l.sheet===4?2:3;
+ return l.sheet?{src:'animals-'+l.sheet+'.jpg',col,row:l.row,rows,cols:3}:
+ {src:moods[m][0]+'.jpg',col:0,row:0,rows:1,cols:1}
+}
+function mascot(m='idle',l=activeLook()){
+ if(!['idle','yes','no'].includes(m))m='idle';
+ const f=frame(l,m),label=l.name+' — '+({idle:'приветствует',yes:'радуется',no:'грустит'})[m];
+ const style='background-image:url('+f.src+');background-size:'+f.cols*100+'% '+f.rows*100+'%;background-position:'+f.col*50+'% '+f.row*100/Math.max(1,f.rows-1)+'%';
+ return '<span role="img" aria-label="'+label+'" class="mascot '+m+' friend-'+l.id+'" style="'+style+'"></span>'
+}
+const crystal=n=>'<span class="jewel">'+ic('gem')+n+'</span>';
+let shopScroll=0;
+function wardrobe(back=false){
+ if(!back)shopScroll=0;
+ const cards=looks.map((l,i)=>{
+ const on=l.id===state.look,owned=state.ownedLooks.includes(l.id);
+ const badge=on?'✓ Выбран':owned?'В коллекции':crystal(l.price);
+ return (i%3===0?'<h3 class="shelf tier'+l.tier+'">'+tiers[l.tier]+'</h3>':'')+
+ button('viewLook:'+l.id,'<span class="portrait">'+mascot('idle',l)+'</span><strong>'+l.name+'</strong><span class="badge">'+badge+'</span>','lookCard tier'+l.tier+(on?' wearing':owned?' acquired':''),'aria-label="'+l.name+', '+l.title+', '+(on?'выбран':owned?'в коллекции':l.price+' кр.')+'"')
+ }).join('');
+ popup('<div class="wardrobe"><h2>Лавка образов</h2><div class="collection"><span>Собрано '+state.ownedLooks.length+' из '+looks.length+'</span>'+button('gem',crystal(state.gems),'purse','aria-label="Кристаллы, '+state.gems+'. Как заработать"')+'</div><div class="shelves">'+cards+'</div></div>');
+ modal.scrollTop=shopScroll
+}
+function viewLook(id,m){
+ const l=findLook(id);if(!l)return;
+ if(!m)shopScroll=modal.scrollTop;
+ if(!['idle','yes','no'].includes(m))m='idle';
+ const owned=state.ownedLooks.includes(id),left=state.gems-l.price;
+ const action=id===state.look?button('close','Уже выбран','outline wide'):
+ owned?button('chooseLook:'+id,'Выбрать бесплатно','primary wide'):
+ left<0?'<p class="missing">Не хватает '+crystal(-left)+' из '+l.price+'</p>'+button('gem','Как заработать?','outline wide'):
+ button('buyLook:'+id,'Купить за '+crystal(l.price),'primary wide')+'<div class="remaining">После покупки останется '+crystal(left)+'</div>';
+ const preview=['Привет','Верно','Ошибка'].map((t,i)=>{
+ const pose=['idle','yes','no'][i];
+ return button('viewLook:'+id+':'+pose,t,'pose '+pose,'aria-pressed="'+(pose===m)+'"')
+ }).join('');
+ popup('<div class="fitting tier'+l.tier+'"><div class="shopNav">'+button('wardrobe:back','‹ Все образы','backLooks')+crystal(state.gems)+'</div><div class="showcase"><h2>'+l.name+'</h2><span>'+l.title+'</span>'+mascot(m,l)+'</div><div class="poses">'+preview+'</div><div class="greeting" aria-live="polite">'+(m==='idle'?l.hello:m==='yes'?'Баско! Так держать!':'Попробуем ещё раз?')+'</div>'+action+'</div>');
+ if(arguments.length>1&&arguments[1])modal.querySelector?.('[aria-pressed="true"]')?.focus({preventScroll:true})
+}
+function chooseLook(id,buy){
+ const l=findLook(id);if(!l||id===state.look)return;
+ const owned=state.ownedLooks.includes(id);
+ if(owned===buy||(!owned&&(!Number.isSafeInteger(state.gems)||state.gems<l.price)))return;
+ const prev={look:state.look,ownedLooks:state.ownedLooks,gems:state.gems};
+ if(!owned){state.gems-=l.price;state.ownedLooks=[...state.ownedLooks,id]}
+ state.look=id;
+ try{localStorage.setItem(key,JSON.stringify(state))}catch{
+ Object.assign(state,prev);
+ return popup('<h2>Образ не сохранён</h2><p>Кристаллы остались у вас. Проверьте, разрешено ли сайту сохранять данные.</p>'+button('close','Понятно','outline wide'))
+ }
+ render();
+ popup('<div class="fitting tier'+l.tier+'"><div class="showcase">'+mascot('yes',l)+'<h2>'+l.name+' теперь с вами!</h2></div><p>Образ можно менять бесплатно. На счету '+crystal(state.gems)+'</p>'+button('home','К урокам','primary wide')+button('wardrobe:back','Все образы','link')+'</div>')
+}
+// Keep the wallet and the collection together when another tab spends or earns crystals.
+window.addEventListener('storage',e=>{
+ if(e.key!==key||!e.newValue)return;
+ let latest;try{latest=JSON.parse(e.newValue)}catch{return}
+ if(!Number.isSafeInteger(latest?.gems)||latest.gems<0)return;
+ const ids=ownedIds(latest.ownedLooks),id=ids.includes(latest.look)?latest.look:'fox';
+ if(state.gems===latest.gems&&state.look===id&&ids.join()===ownedIds(state.ownedLooks).join())return;
+ state.gems=latest.gems;state.look=id;state.ownedLooks=ids;
+ if(!session&&!scoreView&&['home','user'].includes(page)){
+ if(!modal.open||modal.querySelector?.('.wardrobe,.fitting'))Object.assign(state,latest,{look:id,ownedLooks:ids});
+ if(modal.querySelector?.('.wardrobe,.fitting'))wardrobe(true);
+ if(!modal.open||modal.querySelector?.('.wardrobe'))render()
+ }
+});
+
 const example=(w,j)=>w.examples[j].replace('_','<b>'+w.u.toLowerCase()+'</b>');
 const learnedPool=()=>words.filter(w=>w.i<=state.done||state.vyKnown.includes(w.id));
 const tip=['Рассмотрите картинки. Новое слово можно увидеть в предложении, раскрыв его в словаре.','Запоминайте слова по смыслу. Подсказка поможет вспомнить нужное значение.','Одно слово может иметь несколько значений. Обращайте внимание на ситуацию.','Попробуйте сначала ответить на вопрос сами, затем сравните варианты.','Обратите внимание, какое действие описано в предложении.','Различайте похвалу, дружеское обращение и насмешку.','Улавливайте оттенки значения по деталям разговора.','Восстановите выражения целиком. Вспомните, когда и кому так говорят.'];
@@ -150,7 +239,7 @@ function start(i,kind,topic){
  nextQuestion()
 }
 function intro(s){
- return '<div class="lesson"><div class="quizTop">'+iconBtn('exit','close','Выйти')+'<small>Урок '+(s.i+1)+' из '+lessons.length+'</small></div><section class="quiz intro"><h1>'+s.label+'</h1><p>Запомните четыре слова. Нажмите на любое, чтобы посмотреть примеры.</p>'+s.items.map(entry).join('')+'</section><footer><div><span>'+s.total+' заданий</span>'+button('begin','Начать урок')+'</div></footer></div>'
+ return '<div class="lesson"><div class="quizTop">'+iconBtn('exit','close','Выйти')+'<small>Урок '+(s.i+1)+' из '+lessons.length+'</small></div><section class="quiz intro">'+mascot()+'<h1>'+s.label+'</h1><p>Запомните четыре слова. Нажмите на любое, чтобы посмотреть примеры.</p>'+s.items.map(entry).join('')+'</section><footer><div><span>'+s.total+' заданий</span>'+button('begin','Начать урок')+'</div></footer></div>'
 }
 function nextQuestion(){
  const s=session;
@@ -367,7 +456,11 @@ if(k in tabs){page=k;modal.close();if(k==='home')section=Math.min(sections.lengt
  case 'train':return start(null,v,+z);
  case 'heart':return lives();
  case 'fire':return popup('<div class="big">'+ic('fire')+'</div><h2>Дней подряд · '+streak()+'</h2><p>Проходите хотя бы один урок или тренировку в день, чтобы поддерживать серию.</p>'+week());
- case 'gem':return popup('<div class="big">'+ic('gem')+'</div><h2>Кристаллы · '+state.gems+'</h2><p>Вы получаете 3 кристалла за урок и 1 за тренировку. Открывайте сундуки и выполняйте задания дня, чтобы заработать больше.</p><p>За 5 кристаллов можно восстановить все жизни.</p>'+button('heart','Мои жизни'));
+ case 'wardrobe':return wardrobe(v==='back');
+ case 'viewLook':return viewLook(v,z);
+ case 'buyLook':return chooseLook(v,true);
+ case 'chooseLook':return chooseLook(v,false);
+ case 'gem':return popup('<div class="big">'+ic('gem')+'</div><h2>Кристаллы · '+state.gems+'</h2><p>За урок вы получаете 3 кристалла, за тренировку — 1, за сундук — 5, за все задания дня — 10.</p><p>Образы стоят от 3 кристаллов. Менять купленные образы можно бесплатно. За 5 кристаллов можно восстановить все жизни.</p>'+button('wardrobe','Лавка образов','primary wide')+button('heart','Мои жизни','link'));
  case 'claim':if(!getDay().claimed&&goals().every(g=>g[2]>=g[3])){getDay().claimed=true;state.gems+=10;toast('Вы получили 10 кристаллов!');render()}return;
  case 'chest':{
  if(state.done<n*4+2)return popup('<div class="big">'+ic('chest')+'</div><h2>Сундук с наградой</h2><p>Пройдите первые два урока раздела, чтобы получить 5 кристаллов.</p>'+button('close','Понятно'));
@@ -428,7 +521,7 @@ function examStart(){
 function examFinish(s){
  if(!unlocked()||s.finished||s.hits!==s.total)return;
  s.finished=true;
- const r={total:s.total,errors:s.review.length,at:Date.now(),miss:s.review.map(q=>({id:q.w.id,t:q.t,variant:q.variant}))};
+ const r={look:state.look,total:s.total,errors:s.review.length,at:Date.now(),miss:s.review.map(q=>({id:q.w.id,t:q.t,variant:q.variant}))};
  state.examLast=r;
  if(!state.examBest||r.errors<=state.examBest.errors)state.examBest=r;
  state.examCount=(state.examCount||0)+1;
@@ -446,7 +539,7 @@ function showExamResult(which,justFinished=false){
  if(!unlocked()||!r)return examInfo();
  modal.close();session=null;scoreView=r;sharedFile=null;
  const passed=r.errors<=10;
- root.innerHTML='<main class="examPage"><div class="between">'+button('examBack','К курсу','link')+'<small>'+(which==='best'?'Лучший результат':'Последний результат')+'</small></div><section class="diploma '+(passed?'':'retry')+'"><small>Говоры Вятки · Экзамен</small>'+mascot(passed?'yes':'no')+'<h1>'+rankFor(r.errors)+'</h1><h2>'+examStatus(r)+'</h2><div class="scoreRow"><b>'+(r.total-r.errors)+' из '+r.total+' верно</b><b>'+examWords(r.errors)+'</b></div></section><div class="exportRow">'+button('examShare','Поделиться результатом','primary wide')+button('examPng','Скачать PNG','outline')+button('examCopy','Копировать текст','outline')+'</div><div id="shareNote" role="status"></div>'+
+ root.innerHTML='<main class="examPage"><div class="between">'+button('examBack','К курсу','link')+'<small>'+(which==='best'?'Лучший результат':'Последний результат')+'</small></div><section class="diploma '+(passed?'':'retry')+'"><small>Говоры Вятки · Экзамен</small>'+mascot(passed?'yes':'no',findLook(r.look)||activeLook())+'<h1>'+rankFor(r.errors)+'</h1><h2>'+examStatus(r)+'</h2><div class="scoreRow"><b>'+(r.total-r.errors)+' из '+r.total+' верно</b><b>'+examWords(r.errors)+'</b></div></section><div class="exportRow">'+button('examShare','Поделиться результатом','primary wide')+button('examPng','Скачать PNG','outline')+button('examCopy','Копировать текст','outline')+'</div><div id="shareNote" role="status"></div>'+
  (r.errors?'<details class="examErrors"><summary>Разбор ошибок · '+r.errors+'</summary>'+r.miss.map(({id,variant})=>{let w=word(id);return '<div><b>'+w.u+' — '+w.r+'</b><p>'+example(w,variant)+'</p></div>'}).join('')+'</details>'+button('examReview','Закрепить ошибки','outline wide'):'')+
  '<details class="examErrors"><summary>Звания по числу ошибок</summary>'+levelTable()+'</details>'+button('examInfo','Пройти ещё раз','link')+(justFinished?thanksWidget():'')+'</main>';
  window.scrollTo(0,0);
@@ -467,10 +560,11 @@ async function prepareCard(r){
  }
  drawText('Г О В О Р Ы   В Я Т К И',151,39,accent);
  const img=new Image();
- img.src=moods[passed?'yes':'no'][0]+'.jpg';
+ const pose=frame(findLook(r.look)||activeLook(),passed?'yes':'no');img.src=pose.src;
  try{
  await img.decode();
- ctx.drawImage(img,331,188,418,418)
+ const w=img.naturalWidth/pose.cols,h=img.naturalHeight/pose.rows;
+ ctx.drawImage(img,w*pose.col,h*pose.row,w,h,331,188,418,418)
  }catch{circle(540,390,138,'#ffb63c');drawText(String(r.total-r.errors),425,94,'white')}
  drawText(rankFor(r.errors),696,83);
  drawText(examStatus(r),779,51,accent);
