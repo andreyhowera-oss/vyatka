@@ -1,0 +1,35 @@
+{
+  "id": "./",
+  "lang": "ru",
+  "name": "Вятка — Слово за словом",
+  "short_name": "Вятка",
+  "description": "Вятские говоры в 32 уроках. Словарь, тренировки и контрольный экзамен.",
+  "start_url": "./vy-rooster.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "categories": [
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "vy-rooster-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "vy-rooster-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "vy-rooster-mask.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -69,6 +69,30 @@ function peoplePrize(lesson){
 
 const tabs={home:'Обучение',practice:'Тренировка',book:'Словарь',people:'Люди',tasks:'Задания',user:'Профиль',settings:'Настройки'};
 function popup(html){modal.innerHTML=iconBtn('close','close','Закрыть','close icon')+html;if(!modal.open)modal.showModal();modal.scrollTop=0}
+// Each choice leads to a document with its own static icon links and PWA manifest.
+const launchIcons=[["fox","Лисёнок"],["horse","Конёк"],["bear","Мишка"],["rooster","Петушок"],["doll","Матрёшка"],["bunny","Зайка"],["ram","Барашек"],["cat","Котёнок"],["owl","Совушка"],["winter","Зимний лис"]];
+const launchPath=location.pathname||new URL(location.href).pathname;
+const launchEntry=launchIcons.find(([slug])=>launchPath.endsWith('/vy-'+slug+'.html'));
+const [launchSlug,launchTitle]=launchEntry||launchIcons[0];
+const launchPref='vyatka-launch-icon';
+const launchFile=slug=>'vy-'+slug+'.html';
+const launchPNG=(slug=launchSlug)=>'vy-'+slug+'-180.png';
+function rememberLauncher(){
+ try{
+  if(launchEntry){localStorage.setItem(launchPref,launchSlug);return}
+  const saved=localStorage.getItem(launchPref);
+  if(saved&&saved!==launchSlug&&launchIcons.some(([slug])=>slug===saved)&&location.protocol!=='file:'&&
+    !navigator.standalone&&!window.matchMedia('(display-mode: standalone)').matches){
+   location.replace(launchFile(saved)+(location.search||'')+(location.hash||''))
+  }
+ }catch{/* Private browsing may disable storage. The chosen page still works. */}
+}
+rememberLauncher();
+function launchButton(){
+ const body='<img src="'+launchPNG()+'" width="30" height="30" alt=""><span>Выбрать иконку</span><b aria-hidden="true">›</b>';
+ return button('phone:icons',body,'launchButton','aria-haspopup="dialog" aria-label="Выбрать иконку. Сейчас — '+launchTitle+'"')
+}
+
 function phoneIcon(platform){
  const path=platform==='android'
  ? '<path d="M.6 20a11.5 11.5 0 0 1 5.79-9.57L4.15 6.56a.53.53 0 0 1 .92-.54l2.26 3.92a11.93 11.93 0 0 1 9.34 0l2.26-3.92a.53.53 0 0 1 .92.54l-2.24 3.87A11.5 11.5 0 0 1 23.4 20H.6Z"/><g fill="white"><circle cx="7" cy="15.6" r="1.1"/><circle cx="17" cy="15.6" r="1.1"/></g>'
@@ -79,7 +103,7 @@ function phoneCard(place){
  const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
  if(standalone && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent))return '';
  const choice=(os,label)=>button('phone:'+os,phoneIcon(os)+label,'osChoice '+os,'aria-haspopup="dialog"');
- return '<section class="phoneCard '+place+'"><h2>Установить на телефон</h2><div class="osChoices">'+choice('android','Android')+choice('iphone','iPhone')+'</div></section>'
+ return '<section class="phoneCard '+place+'"><h2>Установить на телефон</h2>'+launchButton()+'<div class="osChoices">'+choice('android','Android')+choice('iphone','iPhone')+'</div></section>'
 }
 
 const courseIntro=document.getElementById('courseIntro')?.outerHTML||'';

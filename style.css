@@ -333,3 +333,34 @@ dialog:has(.pDetail){padding:20px 24px;max-height:90dvh}
 .pBio{display:inline-block;margin:13px 0;color:#156497;font-size:.87rem;text-underline-offset:3px}
 .pNav{justify-content:space-between;border-top:2px solid #eff0f5;padding-top:12px}
 @media(max-width:430px){.peopleHead{padding:14px}.peopleHead>div{gap:6px}.peopleHead svg{width:32px;height:32px}.peopleHead strong{font-size:.86rem}.pGrid{gap:14px 9px}.pTile b{font-size:.91rem}dialog:has(.pDetail){padding:17px}.peopleHead p{font-size:.89rem}}
+
+.launchButton{display:flex;width:100%;margin:12px 0 0;padding:4px 10px 4px 5px;background:white;border-radius:14px;min-height:44px;border:1.5px solid #d5e5f7;color:#1266a4;font-weight:800;font-size:.94rem;gap:10px}
+.launchButton img{border-radius:8px;display:block}
+.launchButton b{margin-left:auto;font-size:1.4rem;line-height:1;color:#5485ae}
+.launchButton:hover{border-color:#68bafa}
+.launchCaption{display:flex;justify-content:space-between;align-items:center;color:#3a465e;font-size:1rem}
+.launchCaption span{color:#155f9e;font-size:.91rem}
+.launchPicker{border-radius:18px;background:#f1f7ff;padding:13px;margin:17px 0 10px}
+.launchGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:12px 0 0}
+.launchTile{min-width:0;display:block;position:relative;aspect-ratio:1/1;border-radius:24%;outline-offset:3px}
+.launchTile img{display:block;width:100%;height:auto;border-radius:inherit}
+.launchTile[aria-current]{box-shadow:0 0 0 2px white,0 0 0 5px #1486de}
+.launchTile b{position:absolute;right:-5px;bottom:-5px;width:19px;height:19px;background:#117ad1;color:white;line-height:15px;text-align:center;border-radius:50%;border:2px solid white;font-size:12px}
+a.launchTile:hover,a.launchTile:focus-visible{outline:2px solid #64adea}
+.launchQR{border-radius:10px;display:block;flex-shrink:0;max-width:48%;height:auto}
+.phoneGuide .osChoice svg{width:24px;height:24px}
+.phoneGuide .osChoice{font-size:.92rem;gap:5px}
+.phoneGuide .phoneTip img{flex:none}
+.phoneGuide .scanPhone{margin-top:12px}
+.phoneGuide #androidAction:not(:empty){margin-top:14px}
+@media(min-width:561px) and (max-width:850px){
+ .mobilePhone{display:grid;grid-template-columns:1fr minmax(210px,1fr);gap:8px 14px}
+ .mobilePhone .osChoices{grid-row:1/3;grid-column:2;width:100%}
+ .mobilePhone .launchButton{margin:0}
+}
+@media(max-width:560px){
+ .mobilePhone .launchButton{margin-top:7px;min-height:38px;font-size:.9rem}
+ .mobilePhone .launchButton img{width:26px;height:26px}
+ .launchQR{max-width:100%}
+}
+@media(max-width:375px){.launchGrid{gap:9px}.launchPicker{padding:10px}.launchTile b{width:16px;height:16px;line-height:12px;font-size:10px}.phoneGuide .osChoice{font-size:.84rem}}
