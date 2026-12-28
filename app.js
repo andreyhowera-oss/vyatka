@@ -25,9 +25,11 @@ let onlyMine=false;
 const serial=n=>'№ '+String(n+1).padStart(2,'0');
 const earned=p=>p.lesson<=state.done;
 function navItem([id,title]){
- const fresh=id==='people'&&vyPeople.some(p=>earned(p)&&p.lesson>state.peopleSeenThrough);
+ // Older saves had exactly two cards per completed lesson.
+ const fresh=id==='people'&&vyPeople.filter(earned).length>(state.seenCardCount??2*state.peopleSeenThrough);
+ const icon=id==='user'?'<i class="navAvatar" aria-hidden="true">'+avatarIcon(currentPortrait())+'</i>':ic(id);
  const label=fresh?title+', есть новые карточки':title;
- return button(id,ic(id)+'<span>'+title+'</span>',
+ return button(id,icon+'<span>'+title+'</span>',
   'nav'+(page===id?' active':'')+(fresh?' peopleUnread':''),
   'aria-label="'+label+'"'+(page===id?' aria-current="page"':''))
 }
@@ -45,7 +47,7 @@ function personTile(p,n){
 }
 function peoplePage(){
  const count=vyPeople.filter(earned).length;
- const header='<section class="peopleHead"><div>'+ic('people')+'<h1>Люди Вятки</h1><strong>'+count+' / '+vyPeople.length+'</strong></div><progress aria-label="Собрано карточек" max="'+vyPeople.length+'" value="'+count+'"></progress><p>'+(count===vyPeople.length?'Коллекция собрана! Нажмите на портрет, чтобы прочитать историю.':'За каждый новый урок вы получаете две карточки. Нажмите на открытый портрет, чтобы узнать больше.')+'</p></section>';
+ const header='<section class="peopleHead"><div>'+ic('people')+'<h1>Люди Вятки</h1><strong>'+count+' / '+vyPeople.length+'</strong></div><progress aria-label="Собрано карточек" max="'+vyPeople.length+'" value="'+count+'"></progress><p>'+(count===vyPeople.length?'Коллекция собрана! Нажмите на портрет, чтобы прочитать историю.':'За каждый урок открываются две карточки, а за 7-й и 8-й — по три. Нажмите на открытый портрет, чтобы узнать больше.')+'</p></section>';
  const filter=count&&count<vyPeople.length?button('collected',onlyMine?'Показать все карточки':'Только открытые · '+count,'peopleFilter','aria-pressed="'+onlyMine+'"'):'';
  let grid='',prev=0;
  vyPeople.forEach((p,n)=>{
@@ -60,11 +62,15 @@ function showPerson(n){
  const p=vyPeople[n];if(!p||!earned(p))return;
  const open=vyPeople.map((x,i)=>earned(x)?i:-1).filter(i=>i>=0),idx=open.indexOf(n);
  const nav=open.length<2?'':'<div class="pNav">'+button('person:'+open[(idx+open.length-1)%open.length],'← Назад','')+button('person:'+open[(idx+1)%open.length],'Дальше →','')+'</div>';
- popup('<article class="pDetail"><div class="pKicker">Люди Вятки · '+serial(n)+'</div><figure><img src="'+vyImages[p.pic]+'" alt="'+esc(p.full)+'"><figcaption>'+personSource(p)+'</figcaption></figure><h2>'+esc(p.full)+'</h2><div class="pYear">'+p.year+' г. р. · '+p.field+'</div><p>'+esc(p.desc)+'</p><div class="pPlace">'+esc(p.place)+'</div>'+external(p.url,'Подробнее о человеке','pBio')+nav+'</article>');
+ const other=vyPeople.findIndex(x=>x.pic===p.relatedPic);
+ const pair=vyPeople[other];
+ const link=!pair?'':earned(pair)?button('person:'+other,esc(p.relation+' · '+pair.short)+' →','pRelated'):'<div class="pRelated">'+esc(p.relation)+' · карточка откроется после урока '+pair.lesson+'</div>';
+ popup('<article class="pDetail"><div class="pKicker">Люди Вятки · '+serial(n)+'</div><figure><img src="'+vyImages[p.pic]+'" alt="'+esc(p.full)+'"><figcaption>'+personSource(p)+'</figcaption></figure><h2>'+esc(p.full)+'</h2><div class="pYear">'+p.year+' г. р. · '+p.field+'</div><p>'+esc(p.desc)+'</p><div class="pPlace">'+esc(p.place)+'</div>'+link+external(p.url,'Подробнее о человеке','pBio')+nav+'</article>');
  if(modal.querySelector)modal.querySelector('.close')?.focus({preventScroll:true})
 }
 function peoplePrize(lesson){
- return '<section class="pPrize"><h3>Две новые карточки в «Людях Вятки»</h3><div class="pGrid">'+vyPeople.map((p,n)=>p.lesson===lesson?personTile(p,n):'').join('')+'</div></section>'
+ const count=vyPeople.filter(p=>p.lesson===lesson).length;
+ return '<section class="pPrize"><h3>'+(count===3?'Три':'Две')+' новые карточки в «Людях Вятки»</h3><div class="pGrid">'+vyPeople.map((p,n)=>p.lesson===lesson?personTile(p,n):'').join('')+'</div></section>'
 }
 
 const tabs={home:'Обучение',practice:'Тренировка',book:'Словарь',people:'Люди',tasks:'Задания',user:'Профиль',settings:'Настройки'};
@@ -111,7 +117,7 @@ function thanksWidget(){
  return '<a href="spasibo.html" class="thanks"><span class="thanksBadge">'+ic('heart')+'</span><span>Поблагодарить автора</span><span aria-hidden="true">›</span></a>'
 }
 function render(scroll=false){
- if(!session&&page==='people')state.peopleSeenThrough=state.done;
+ if(!session&&page==='people'){state.peopleSeenThrough=state.done;state.seenCardCount=vyPeople.filter(earned).length}
  regen();save();
  if(session)return renderQuiz();
  let s=state;
