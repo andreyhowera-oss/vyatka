@@ -98,12 +98,45 @@ const [launchSlug,launchTitle]=launchEntry||launchIcons[0];
 const launchPref='vyatka-launch-icon';
 const launchFile=slug=>'vy-'+slug+'.html';
 const launchPNG=(slug=launchSlug)=>'vy-'+slug+'-180.png';
+// Change this version when the player-facing notes change.
+const newsVersion='1.8.1';
+const newsKey='vyatka-news-seen';
+function showNews(){
+ popup(`<section class="news">
+  <div class="newsTitle"><img src="logo.svg" width="48" height="45" alt=""><div><small>Вятка · ${newsVersion}</small><h2 id="newsTitle">Что нового</h2></div></div>
+  <div class="newsExamples"><strong>Уточнили значения</strong>
+   <div><b>Па́згать</b> — хлестать, сечь.</div>
+   <div><b>Кры́льца</b> — лопатки, верх спины.</div>
+  </div>
+  <ul>
+   <li>Обновили 41 карточку и переписали все 256 примеров.</li>
+   <li>Расставили ударения. При вводе ответа их можно пропускать.</li>
+   <li>В 84 карточках появились ссылки на словари. В остальных 44 местные источники ещё уточняем.</li>
+   <li>В словаре появился раздел «Как звучит Вятка» с примерами и ссылкой на записи речи.</li>
+  </ul>
+  ${state.done?'<p>Пройденные уроки и награды сохранены.</p>':''}
+  ${button('close','Понятно','primary wide')}
+  ${button('book','Открыть словарь','link')}
+ </section>`);
+ modal.setAttribute?.('aria-labelledby','newsTitle');
+ modal.addEventListener('close',()=>{
+  modal.removeAttribute?.('aria-labelledby');
+  try{localStorage.setItem(newsKey,newsVersion)}catch{/* Storage is optional. */}
+ },{once:true});
+}
+function showNewsOnEntry(){
+ if(redirectingToIcon||location.hash||modal.open||session||page!=='home')return;
+ try{if(localStorage.getItem(newsKey)===newsVersion)return}catch{/* Show once for this page. */}
+ showNews();
+}
+let redirectingToIcon=false;
 function rememberLauncher(){
  try{
   if(launchEntry){localStorage.setItem(launchPref,launchSlug);return}
   const saved=localStorage.getItem(launchPref);
   if(saved&&saved!==launchSlug&&launchIcons.some(([slug])=>slug===saved)&&location.protocol!=='file:'&&
     !navigator.standalone&&!window.matchMedia('(display-mode: standalone)').matches){
+   redirectingToIcon=true;
    location.replace(launchFile(saved)+(location.search||'')+(location.hash||''))
   }
  }catch{/* Private browsing may disable storage. The chosen page still works. */}
@@ -194,7 +227,7 @@ function profile(){
  let xp=Object.values(state.history).reduce((a,d)=>a+d.xp,0);
  return '<h1>Профиль</h1>'+profileHeader()+button('wardrobe',ic('gem')+'Образы · '+activeLook().name,'outline wide')+'<div class="grid">'+[['bolt',xp,'Всего XP'],['fire',streak(),'Дней подряд'],['book',state.vyKnown.length,'Слов и выражений'],['target',state.done+' / '+lessons.length,'Уроков курса']].map(([icon,v,t])=>'<div class="panel">'+ic(icon)+'<strong>'+v+'</strong>'+t+'</div>').join('')+'</div>'+examPanel()+week()+'<p>Правильных ответов за всё время — '+state.correct+' из '+state.answers+'.</p>'
 }
-function settings(){return '<h1>Настройки</h1><label>Ваше имя<input id="name" value="'+esc(state.name)+'" maxlength="24"></label><h3>Цель на день</h3><div class="chips">'+[20,30,50].map(g=>button('goal:'+g,g+' XP','chip '+(state.goal===g?'selected':''))).join('')+'</div>'+button('apply','Сохранить')+'<p>Прогресс хранится на этом устройстве в текущем браузере. Задания обновляются в полночь по местному времени.</p>'+installPanel()+button('sources','Материалы курса','link')}
+function settings(){return '<h1>Настройки</h1><label>Ваше имя<input id="name" value="'+esc(state.name)+'" maxlength="24"></label><h3>Цель на день</h3><div class="chips">'+[20,30,50].map(g=>button('goal:'+g,g+' XP','chip '+(state.goal===g?'selected':''))).join('')+'</div>'+button('apply','Сохранить')+'<p>Прогресс хранится на этом устройстве в текущем браузере. Задания обновляются в полночь по местному времени.</p>'+button('news','Что нового в версии '+newsVersion,'outline wide')+installPanel()+button('sources','Материалы курса','link')}
 function lives(){
  regen();
  let minutes=Math.max(1,Math.ceil((state.at+900000-Date.now())/60000));
@@ -575,6 +608,7 @@ function act(a){
 
 if(k in tabs){page=k;modal.close();if(k==='home')section=Math.min(sections.length-1,Math.floor(state.done/4));return render(true)}
  switch(k){
+ case 'news':return showNews();
  case 'phone':return phoneGuide(v);
  case 'copyPhone':return copyPhone();
  case 'androidPrompt':return installAndroid();
@@ -748,4 +782,4 @@ const practiceLink=/^#tema-([1-9]|[12][0-9]|3[0-2])$/.exec(location.hash||'');
 if(practiceLink){
  try{history.replaceState(null,'',location.pathname+location.search)}catch{}
  start(null,'topic',Number(practiceLink[1])-1)
-}
+}else showNewsOnEntry();

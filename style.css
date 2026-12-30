@@ -383,3 +383,18 @@ button.pRelated:hover{background:#eae0ff}
 .dialInfo p{font-size:inherit!important;margin:6px 0!important;line-height:inherit!important}
 .recheck{color:#93520d}
 .ventry summary b,.vday h3,.answer,.question h2{line-height:1.35}
+
+dialog:has(.news){padding:24px 24px 14px;max-width:min(440px,93vw);max-height:90dvh;overscroll-behavior:contain}
+.news{line-height:1.4;color:var(--ink);font-size:.98rem}
+.newsTitle{display:flex;align-items:center;gap:12px;padding-right:24px}
+.newsTitle small{color:#925016;font-weight:850;font-size:.81rem}
+.newsTitle h2{margin:0;font-size:1.55rem;line-height:1.2}
+.newsExamples{background:#fff3e5;padding:13px 15px;border-radius:16px;margin:17px 0 12px}
+.newsExamples strong{display:block;color:#9c4410;font-size:.88rem;margin-bottom:5px}
+.newsExamples div+div{margin-top:4px}
+.news ul{margin:12px 0 18px;padding-left:21px}
+.news li{padding-left:2px;margin:9px 0}
+.news li::marker{color:#e95339}
+.news p{font-size:.9rem;color:#17665e;margin:0 0 16px}
+.news .link{color:#096eb0;margin:10px auto 0}
+@media(max-width:380px),(max-height:670px){dialog:has(.news){padding:18px 16px 10px}.news{font-size:.92rem}.news li{margin:6px 0}.newsExamples{margin-top:12px}}
