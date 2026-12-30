@@ -9,6 +9,21 @@ try{const fresh=localStorage.getItem(key);
  const old=JSON.parse(localStorage.getItem('kyl-course-v1')||'{}');
  for(const k of ['name','goal','first','history','gems','vyKnown','vySaved','vyErrors','vySeen'])if(old[k]!==undefined)state[k]=old[k];
  }}catch{storageOK=false}
+// Keep completed lessons and exam scores. Retired entries must not count as their replacements.
+const retiredWords={"1013":"Красноголовик","1015":"Колотун","1042":"Вошкаться","1044":"Затыркаться","1045":"Прикорнуть","2000":"Лисапед","2001":"Портки","2011":"Потёмки","2013":"Хренодёр","2014":"Кокора","2018":"Манатки","2020":"Молоканка","2021":"Изгородь","2023":"Колдобина","2030":"Куды","2031":"Отколь","2032":"Пошто","2039":"Ходко","2040":"Поди","2041":"Больно","2042":"Айда","2044":"Али","2045":"Эдак","2046":"Заколеть","2048":"Форсить","2051":"Пришпандорить","2052":"Шастать","2053":"Усвистать","2059":"Ядрёный","2062":"Куркуль","2063":"Зуда","2064":"Баинка","2067":"Окостыжиться","2071":"Дековаться","2073":"Стютовать","2075":"Чихвостить","2080":"Забарлужило","2081":"Зажулькало","2083":"С крыши прёт","2086":"Шибзик","2089":"Так-то да"};
+for (const field of ['vySaved','vyKnown','vyErrors']) {
+ const ids=Array.isArray(state[field])?state[field]:[];
+ const retired=ids.filter(id=>!word(id));
+ if(retired.length){
+  const archive=state.previousCourse??={};
+  archive[field]=[...new Set([...(archive[field]||[]),...retired])];
+ }
+ state[field]=ids.filter(id=>word(id));
+}
+function previousSaved(){
+ const names=(state.previousCourse?.vySaved||[]).map(id=>retiredWords[id]).filter(Boolean);
+ return names.length?'<details class="dial"><summary>Избранное из прежних уроков · '+names.length+'</summary><div><p>Эти слова больше не входят в задания. Ваши закладки сохранены.</p><p>'+names.join(' · ')+'</p></div></details>':''
+}
 let page='home',filter='Все',session=null,section=Math.min(sections.length-1,Math.floor(state.done/4)),toastDelay;
 function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{storageOK=false}}
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -148,7 +163,7 @@ function taskCard(){
  return '<section class="card daily"><div class="between"><h2>Задания на день</h2>'+ (page==='tasks'?'':button('tasks','Все','link'))+'</div>'+goals().map(([icon,title,val,max])=>'<div class="task">'+ic(icon)+'<div><div>'+title+'</div><div class="meter"><div class="bar"><i style="width:'+Math.min(100,val/max*100)+'%"></i></div><b>'+Math.min(val,max)+' / '+max+'</b></div></div></div>').join('')+(all?(getDay().claimed?'<div class="won">Награда получена</div>':button('claim','Забрать 10 '+ic('gem'),'primary wide')):'')+'</section>';
 }
 function bookmark(w){let saved=state.vySaved.includes(w.id);return iconBtn('star:'+w.id,'save',saved?'Убрать из избранного':'В избранное','bookmark '+(saved?'marked':''))}
-function wordCard(){let w=dailyWord();return '<section class="card vday"><div class="between"><h2>Слово дня</h2>'+bookmark(w)+'</div>'+art(w)+'<h3>'+w.u+'</h3>'+w.r+'<p>'+example(w,0)+'</p></section>'}
+function wordCard(){let w=dailyWord();return '<section class="card vday"><div class="between"><h2>Слово дня</h2>'+bookmark(w)+'</div>'+art(w)+'<h3>'+w.display+'</h3>'+w.r+'<p>'+example(w,0)+'</p></section>'}
 function tasksPage(){return '<h1>Задания</h1>'+taskCard()+'<section class="panel"><h2>Ежедневная награда</h2><p>Выполните три задания до полуночи и заберите 10 кристаллов. За каждый урок вы получаете 20 XP, за тренировку — 10 XP.</p>'+button('home','К урокам')+'</section>'}
 function week(){return '<section class="card"><h2>Последние 7 дней</h2><div class="week">'+Array.from({length:7},(_,i)=>{let d=new Date();d.setDate(d.getDate()+i-6);return '<div>'+d.toLocaleDateString('ru',{weekday:'short'})+'<span class="'+(state.history[day(i-6)]?.lessons?'on':'')+'">'+d.getDate()+'</span></div>'}).join('')+'</div></section>'}
 const portraits=['Мужчина в красном картузе','Светловолосый мужчина','Мужчина с рыжей бородой','Мужчина в круглых очках','Дедушка с седыми усами','Женщина в красном платке','Женщина с косой','Рыжеволосая женщина','Женщина в круглых очках','Бабушка в сиреневом платке'];
@@ -185,9 +200,9 @@ function lives(){
  let minutes=Math.max(1,Math.ceil((state.at+900000-Date.now())/60000));
  popup('<div class="big">'+ic('heart')+'</div><h2>Жизни · '+state.hearts+' из 5</h2><p>На каждом задании теряется не больше одной жизни. Если они закончатся, вы сможете завершить урок и повторить ошибки. В тренировках жизни не тратятся.</p>'+(state.hearts<5?'<p>Следующая жизнь через '+minutes+' мин. За тренировку можно вернуть одну сразу.</p>'+(state.gems>=5?button('refill','Все жизни за 5 '+ic('gem'),'primary wide'):'')+button('train:mix','Тренироваться','outline wide'):'')+(session?button('close','Продолжить','link'):''))
 }
-const norm=s=>normalize(s).replaceAll('ё','е').replace(/[-‐‑]/g,' ').replace(/\s+/g,' ').trim();
+const norm=s=>normalize(s.replaceAll('́','')).replaceAll('ё','е').replace(/[-‐‑]/g,' ').replace(/\s+/g,' ').trim();
 const pictures=[["obutki-sapogi","красные резиновые сапоги"],["gomonok-koshelek","кошелёк с монетами"],["silki-tsyplyata","три жёлтых цыплёнка"],["alyabysh-karavay","круглый румяный каравай"],["baraluzhina-luzha","большая лужа с кругами на воде"],["vichka-vetka","тонкая ветка с листьями"],["teneta-pautina","паутина с пауком"],["krasnogolovik-podosinovik","подосиновик с красной шляпкой"],["gubnitsa-gribnoy-sup","миска грибного супа"],["zharekha-griby","жареные грибы на сковороде"],["kislenka-shchavel","листья щавеля"],["gorokhovitsa-sup","гороховый суп"],["lisaped-velosiped","красный велосипед"],["portki-shtany","синие штаны"],["vyodro-pogoda","солнечная поляна в ясную погоду"],["izgorod","деревянная ограда с калиткой"],["sokhach-los","лось с большими рогами"],["potka-ptitsa","воробей"],["mizgir-pauk","мохнатый паук"],["paut-slepen","слепень с прозрачными крыльями"],["ukhobotye-odezhda","рваная одежда"],["bakhary-lapti","пара плетёных лаптей"],["prometok-seno","большая копна сена"],["beremya-drov","охапка дров"],null,["permeni-pelmeni","тарелка пельменей"],["khrenoder","закуска из помидоров и хрена"],null,["obabok-podberezovik","подберёзовик"],["veres-mozhzhevelnik","ветка можжевельника с тёмными ягодами"],["kolotun-moroz","снежинка как символ сильного мороза"],["popleskunchiki-dozhdi","дождевые тучи над лужами"]];
-const art=(w)=>w.pic<0?'':'<img width="312" height="312" decoding="async" class="art" src="'+pictures[w.pic][0]+'.jpg" alt="'+esc((session?'':w.u+' — ')+pictures[w.pic][1])+'">';
+const art=(w)=>w.pic<0?'':'<img width="312" height="312" decoding="async" class="art" src="'+pictures[w.pic][0]+'.jpg" alt="'+esc((session?'':w.display+' — ')+pictures[w.pic][1])+'">';
 const moods={idle:['lisenok-dymkovo','Лисёнок в наряде с дымковским узором'],yes:['lisenok-raduetsya','Лисёнок радуется'],no:['lisenok-grustit','Лисёнок загрустил']};
 // Each row contains the greeting, success and retry poses, in that order.
 const looks=[
@@ -279,26 +294,36 @@ window.addEventListener('storage',e=>{
  }
 });
 
-const example=(w,j)=>w.examples[j].replace('_','<b>'+w.u.toLowerCase()+'</b>');
+function formIn(template,display){
+ const prefix=template.split('_')[0].trim();
+ return /(?:^|[.!?…])\s*[«„“"—–-]*\s*$/u.test(prefix)||/[«„“"]$/u.test(prefix)?display:display.toLowerCase();
+}
+function example(w,j){const line=w.examples[j];return line.replace('_','<b>'+formIn(line,w.display)+'</b>')}
+function citation(w){
+ const area=w.area?'<span>'+w.area+'</span>':'';
+ const link=(url,txt)=>'<a href="'+url+'" target="_blank" rel="noopener">'+txt+' ↗</a>';
+ return '<div class="dialInfo">'+area+(w.note?'<p>'+w.note+'</p>':'')+(w.url?link(w.url,w.source):'<span class="recheck">Местный источник и ударение уточняются</span>')+(w.u==='Буровить'?' · '+link('https://ruslang.ru/doc/anikin/Anikin-RES-V.pdf#page=179','Аникин, т. 5'):'')+'</div>';
+}
+
 const learnedPool=()=>words.filter(w=>w.i<=state.done||state.vyKnown.includes(w.id));
 const tip=['Рассмотрите картинки. Новое слово можно увидеть в предложении, раскрыв его в словаре.','Запоминайте слова по смыслу. Подсказка поможет вспомнить нужное значение.','Одно слово может иметь несколько значений. Обращайте внимание на ситуацию.','Попробуйте сначала ответить на вопрос сами, затем сравните варианты.','Обратите внимание, какое действие описано в предложении.','Различайте похвалу, дружеское обращение и насмешку.','Улавливайте оттенки значения по деталям разговора.','Восстановите выражения целиком. Вспомните, когда и кому так говорят.'];
 function entry(w){
- return '<div class="entry ventry">'+(w.pic>=0?button('zoom:'+w.id,art(w),'zoom','aria-label="Увеличить рисунок"'):'')+'<details><summary><b>'+w.u+'</b>'+(state.vyKnown.includes(w.id)?'<em>✓</em>':'')+'<span>'+w.r+'</span></summary><p>'+example(w,0)+'</p><p>'+example(w,1)+'</p></details>'+bookmark(w)+'</div>'
+ return '<div class="entry ventry">'+(w.pic>=0?button('zoom:'+w.id,art(w),'zoom','aria-label="Увеличить рисунок"'):'')+'<details><summary><b>'+w.display+'</b>'+(state.vyKnown.includes(w.id)?'<em>✓</em>':'')+'<span>'+w.r+'</span></summary><p>'+example(w,0)+'</p><p>'+example(w,1)+'</p>'+citation(w)+'</details>'+bookmark(w)+'</div>'
 }
-function dictionary(){return '<h1>Словарь</h1><a class="allTerms" href="slovar.html">Все слова по алфавиту →</a><p>'+words.length+' слов и выражений. Нажмите на слово, чтобы прочитать примеры.</p><label class="search">'+ic('search')+'<input id="query" type="search" placeholder="Слово или значение" aria-label="Поиск"></label><div class="chips vyFilters">'+['Все','Изученные','Избранное','Ошибки'].map(f=>button('filter:'+f,f,'chip '+(f===filter?'selected':''))).join('')+'</div><div id="list"></div><p>В разных районах значения могут отличаться. Часть слов встречается и в других говорах.</p>'+button('sources','Источники словаря','link')}
+function dictionary(){return '<h1>Словарь</h1><details class="dial"><summary>Как звучит Вятка</summary><div><p>Прислушайтесь к речи из разных районов. Жители двух соседних деревень могут говорить по-разному.</p><h3>Слышите «о»?</h3><p>Скажите «вода́». Если в первом слоге отчётливо слышно «о», это оканье. Оно есть, например, в лальских говорах на северо-западе области. А в Шурме Уржумского района можно услышать и аканье.</p><h3>Один звук вместо двух</h3><p>В некоторых центральных говорах «ц» и «ч» звучат одинаково. Представьте, что «чай» начинается с мягкого «ц». Это цоканье. Если, наоборот, в «улица» звучит «ч», это чоканье.</p><h3>Куда делся слог?</h3><p>«Он зна́ет» может звучать как «он знат». В середине слова исчезает звук й, а два гласных сливаются. Так же из «быва́ет» получается «быва́т». Такое сокращение называют стяжением.</p><h3>«Дом-от» и «изба-та»</h3><p>В части севернорусских говоров частица после слова меняет форму. Сравните «дом-от», «изба-та», «окно-то», «дома-те». Она помогает выделить то, о чём идёт речь. На Вятке встречается и неизменяемое «-то», например «корова-то».</p><h3>Ушёл и сейчас отсутствует</h3><p>В некоторых русских говорах вместо «он уже ушёл» можно услышать «он уже ушедши». Мы узнаём и о прошлом действии, и о его результате сейчас. Это пример перфекта для сравнения. Чтобы отнести его к конкретному вятскому селу, нужна местная запись.</p><p><a href="https://orgvyatka.vyatsu.ru/audio_map/index.php" target="_blank" rel="noopener">Послушать записи на аудиокарте ВятГУ ↗</a></p><p><a href="https://orgvyatka.vyatsu.ru/" target="_blank" rel="noopener">Группы говоров Вятки</a> · <a href="https://ru.wikipedia.org/wiki/Вятские_говоры" target="_blank" rel="noopener">Стяжение</a> · <a href="https://nirs.hse.ru/nirs/results/nirs-2015.pdf#page=197" target="_blank" rel="noopener">Частицы</a> · <a href="https://rjano.ruslang.ru/sites/default/files/journals/2002/2002-2.pdf#page=171" target="_blank" rel="noopener">Формы на -ши</a></p></div></details><a class="allTerms" href="slovar.html">Все слова по алфавиту →</a><p>'+words.length+' слов и выражений. Нажмите на слово, чтобы увидеть примеры и источники. Реплики составлены для занятий. Даты относятся к записям в словарях. Место записи не ограничивает распространение слова. Ударения предварительные и могут различаться по районам.</p><label class="search">'+ic('search')+'<input id="query" type="search" placeholder="Слово, значение или район" aria-label="Поиск"></label><div class="chips vyFilters">'+['Все','Изученные','Избранное','Ошибки'].map(f=>button('filter:'+f,f,'chip '+(f===filter?'selected':''))).join('')+'</div><div id="list"></div><p>В разных районах значения могут отличаться. Часть слов встречается и в других говорах.</p>'+button('sources','Источники словаря','link')}
 function fillDictionary(){
  const q=norm($('#query').value),pool={'Изученные':state.vyKnown,'Избранное':state.vySaved,'Ошибки':state.vyErrors}[filter];
  let h='';
- lessons.forEach((l,i)=>{const a=l.words.filter(w=>(!pool||pool.includes(w.id))&&norm([w.u,w.r,l.title].join(' ')).includes(q));
+ lessons.forEach((l,i)=>{const a=l.words.filter(w=>(!pool||pool.includes(w.id))&&norm([w.u,w.r,w.area,l.title].join(' ')).includes(q));
  if(a.length)h+='<div class="between vtopic"><h3>'+l.title+'</h3>'+button('train:topic:'+i,'Упражнение','link')+'</div>'+a.map(entry).join('')});
- $('#list').innerHTML=h||'<p>'+(q?'Ничего не найдено.':filter==='Ошибки'?'Ошибок пока нет.':filter==='Избранное'?'Добавьте слова с помощью закладок.':'Завершите первый урок.')+'</p>'
+ $('#list').innerHTML=(filter==='Избранное'&&!q?previousSaved():'')+(h||((filter==='Избранное'&&!q&&previousSaved())?'':'<p>'+(q?'Ничего не найдено.':filter==='Ошибки'?'Ошибок пока нет.':filter==='Избранное'?'Добавьте слова с помощью закладок.':'Завершите первый урок.')+'</p>'))
 }
 function practice(){
  return '<h1>Тренировка</h1><p>За каждую тренировку вы получите 10 XP и восстановите одну жизнь.</p>'+[
  ['practice','Смешанная тренировка','Повторите слова из пройденных уроков и текущей темы.','mix',1],
- ['vy','Вставьте диалектизм','Выберите подходящее слово по смыслу предложения.','context',1],
+ ['vy','Вставьте слово или выражение','Выберите подходящее слово по смыслу предложения.','context',1],
  ['star','По картинкам','Вспомните названия предметов, блюд и животных.','image',1],
- ['book','Письмо по памяти','Впишите слово без вариантов ответа. Букву ё можно заменить на е.','writing',1],
+ ['book','Письмо по памяти','Ударение можно не ставить. Букву ё можно заменить на е.','writing',1],
  ['target','Работа над ошибками',state.vyErrors.length?'Осталось слов для повторения — '+state.vyErrors.length:'Здесь появятся слова, в которых вы ошиблись.','errors',state.vyErrors.length],
  ['heart','Избранное',state.vySaved.length?'Сохранено слов — '+state.vySaved.length:'Добавляйте слова в избранное в словаре.','stars',state.vySaved.length]
  ].map(([icon,title,sub,kind,ready])=>'<section class="panel exercise"><div>'+ic(icon)+'<h2>'+title+'</h2></div><p>'+sub+'</p>'+(ready?button('train:'+kind,'Начать'):'')+'</section>').join('')
@@ -365,8 +390,8 @@ function nextQuestion(){
  let parts=w.u.toLowerCase().split(' ');
  if(t==='spell')parts=[...w.u.toLowerCase()];
  else if(parts.length<2){
- let full=w.examples[q.variant].replace('_',w.u.toLowerCase()).split(/\s+/);
- let index=full.findIndex(x=>x.includes(w.u.toLowerCase()));
+ let full=w.examples[q.variant].replace('_',formIn(w.examples[q.variant],w.display)).split(/\s+/);
+ let index=full.findIndex(x=>norm(x).includes(norm(w.u)));
  let size=Math.min(full.length,6),from=Math.max(0,Math.min(index-2,full.length-size));
  parts=full.slice(from,from+size);s.leading=full.slice(0,from).join(' ');s.trailing=full.slice(from+size).join(' ');
  }else{s.leading='';s.trailing=''}
@@ -375,7 +400,7 @@ function nextQuestion(){
  }
  renderQuiz();window.scrollTo(0,0)
 }
-const titles={choose:'Что значит это слово?',reverse:'Как говорят на Вятке?',image:'Что на картинке?',picture:'Выберите картинку',type:'Напишите по-вятски',write:'Впишите диалектизм',pairs:'Найдите пары',gap:'Вставьте букву',build:'Соберите фразу',context:'Вставьте диалектизм',spell:'Соберите слово',truth:'Верно ли значение?',usage:'Где подходит это слово?'};
+const titles={choose:'Что значит это слово?',reverse:'Как говорят на Вятке?',image:'Что на картинке?',picture:'Выберите картинку',type:'Напишите по-вятски',write:'Впишите слово или выражение',pairs:'Найдите пары',gap:'Вставьте букву',build:'Соберите фразу',context:'Вставьте слово или выражение',spell:'Соберите слово',truth:'Верно ли значение?',usage:'Где подходит это слово?'};
 function ready(s){
  let t=s.q.t;
  if(['write','type'].includes(t))return !!s.input.trim();
@@ -389,14 +414,14 @@ function renderQuiz(){
  let {q:{w,t,variant},feedback:f}=s, html='',prompt='',review=s.phase==='review';
  let option=(id,txt)=>button('pick:'+id,txt,'answer '+(s.choice===id?'selected ':'')+(s.blocked.includes(id)?'bad':''),s.blocked.includes(id)||f?'disabled':'');
  if(['choose','reverse','picture','image','usage'].includes(t)){
- prompt=t==='image'?art(w):t==='reverse'?w.r:w.u;
- html='<div class="options '+t+'">'+s.opts.map((a,j)=>option(a.id,t==='picture'?art(a):'<small>'+(j+1)+'</small>'+(t==='choose'?a.r:t==='usage'?a.examples[variant].replace('_','___'):a.u))).join('')+'</div>'
+ prompt=t==='image'?art(w):t==='reverse'?w.r:w.display;
+ html='<div class="options '+t+'">'+s.opts.map((a,j)=>option(a.id,t==='picture'?art(a):'<small>'+(j+1)+'</small>'+(t==='choose'?a.r:t==='usage'?a.examples[variant].replace('_','___'):a.display))).join('')+'</div>'
  }
- if(t==='truth'){prompt=w.u+' — '+s.claim.r;html='<div class="options">'+option(1,'Верно')+option(0,'Неверно')+'</div>'}
+ if(t==='truth'){prompt=w.display+' — '+s.claim.r;html='<div class="options">'+option(1,'Верно')+option(0,'Неверно')+'</div>'}
  if(t==='context'||t==='write'){
  const selected=f?w:word(s.choice);
- prompt=w.examples[variant].replace('_','<mark>'+(selected?selected.u.toLowerCase():'…')+'</mark>');
- if(t==='context')html='<div class="options">'+s.opts.map((a,j)=>option(a.id,'<small>'+(j+1)+'</small>'+a.u.toLowerCase())).join('')+'</div>'
+ prompt=w.examples[variant].replace('_','<mark>'+(selected?formIn(w.examples[variant],selected.display):'…')+'</mark>');
+ if(t==='context')html='<div class="options">'+s.opts.map((a,j)=>option(a.id,'<small>'+(j+1)+'</small>'+formIn(w.examples[variant],a.display))).join('')+'</div>'
  }
  if(t==='gap'){prompt=s.mask+'<sub>'+w.r+'</sub>';html='<div class="letters">'+s.letters.map((c,i)=>option(i,c)).join('')+'</div>'}
  if(t==='type'||t==='write'){
@@ -405,17 +430,17 @@ function renderQuiz(){
  }
  if(t==='pairs'){
  prompt='Соедините слова слева со значениями справа.';
- html='<div class="pairs">'+['l','r'].map((col,c)=>'<div>'+s[col].map(a=>button('pair:'+col+':'+a.id,c?a.r:a.u,'answer '+(s.pairs.includes(a.id)?'paired':(c?s.right:s.left)===a.id?'selected':s.pairBad.includes(col+a.id)?'bad':''),s.pairs.includes(a.id)?'disabled':'')).join('')+'</div>').join('')+'</div>'
+ html='<div class="pairs">'+['l','r'].map((col,c)=>'<div>'+s[col].map(a=>button('pair:'+col+':'+a.id,c?a.r:a.display,'answer '+(s.pairs.includes(a.id)?'paired':(c?s.right:s.left)===a.id?'selected':s.pairBad.includes(col+a.id)?'bad':''),s.pairs.includes(a.id)?'disabled':'')).join('')+'</div>').join('')+'</div>'
  }
  if(t==='build'||t==='spell'){
  const spell=t==='spell',label=x=>x===' '?'␣':esc(x);
- prompt=spell?w.r+(w.u.includes(' ')?'<sub>␣ обозначает пробел</sub>':''):w.u.includes(' ')?w.r:'Восстановите пример со словом «'+w.u.toLowerCase()+'»';
+ prompt=spell?w.r+(w.u.includes(' ')?'<sub>␣ обозначает пробел</sub>':''):w.u.includes(' ')?w.r:'Восстановите пример со словом «'+w.display.toLowerCase()+'»';
  html='<div class="'+(spell?'spelling':'phrase')+'"><div class="sentence">'+(spell?'':s.leading)+s.built.map((n,j)=>button('undo:'+j,label(s.tokens[n]),'answer',j<s.lockedTokens||f?'disabled':'')).join('')+(spell?'':s.trailing)+'</div><div class="tokens">'+s.tokens.map((p,n)=>button('add:'+n,label(p),'answer',s.built.includes(n)||f?'disabled':'')).join('')+'</div></div>'
  }
  const heading=review?'Повтор ошибок':s.label, total=review?s.reviewTotal:s.total;
  const pos=review?s.reviewed:s.hits;
- const answer=t==='pairs'?'Все пары найдены':w.u+' — '+w.r;
- let help=t==='pairs'?s.l.filter(a=>!s.pairs.includes(a.id)).map(a=>a.u+' — '+a.r).join(' · '):t==='build'?s.parts.join(' '):answer;
+ const answer=t==='pairs'?'Все пары найдены':w.display+' — '+w.r;
+ let help=t==='pairs'?s.l.filter(a=>!s.pairs.includes(a.id)).map(a=>a.display+' — '+a.r).join(' · '):t==='build'?s.parts.join(' '):answer;
  let message=f?'Верно!':s.message;
  let foot=f?'<div><h2>'+message+'</h2>'+answer+'</div>'+button('next','Далее'):'<div>'+(message?'<strong role="status">'+message+'</strong>':'')+(s.kind==='exam'?'':button('help',s.help?'Скрыть подсказку':'Подсказка','link'))+'</div>'+(t==='pairs'?'<b>'+s.pairs.length+' / 4</b>':button('check','Проверить','primary',ready(s)?'':'disabled'));
  if(s.kind==='exam'&&f)foot='<div><h2>'+(s.failed?'Исправлено!':'Верно!')+'</h2>'+answer+'</div>'+button('next',pos===total?'Результат':'Далее');
@@ -476,7 +501,7 @@ function check(){
  record(ok,[w.id]);
  if(ok)solved();
  else if(t==='type'||t==='write'){
- s.message='Исправьте ответ. Верно — «'+w.u.toLowerCase()+'».';
+ s.message='Исправьте ответ. Верно — «'+w.display.toLowerCase()+'».';
  }else if(t==='build'||t==='spell'){
  const k=s.built.findIndex((n,j)=>s.tokens[n]!==s.parts[j]);
  s.built=s.built.slice(0,k);s.lockedTokens=k;s.message='Следующая часть — «'+(s.parts[k]===' '?'пробел':s.parts[k])+'».'
@@ -484,7 +509,7 @@ function check(){
  s.blocked.push(s.choice);s.choice=null;
  if(['context','image','choose','reverse','picture'].includes(t)){
  const other=word(s.blocked[s.blocked.length-1]);
- s.message=other.u+' — '+other.r+'. Попробуйте ещё раз.'
+ s.message=other.display+' — '+other.r+'. Попробуйте ещё раз.'
  }
  if(t==='truth')s.message='Вспомните значение «'+w.r+'».';
  if(t==='gap')s.message='Проверьте букву. Ищем «'+w.r+'».'
@@ -504,7 +529,7 @@ function finish(){
  s.items.forEach(w=>toggle(state.vyKnown,w.id,true));
  state.gems+=s.kind?1:3;save();
  const showThanks=firstCompletion&&(state.done%5===0||state.done===lessons.length);
- const report=s.missed.length?'<h3>Разобрали ошибки</h3>'+s.missed.map(id=>'<div class="entry"><b>'+word(id).u+'</b><span>'+word(id).r+'</span></div>').join(''):'<p>Все задания с первой попытки!</p>';
+ const report=s.missed.length?'<h3>Разобрали ошибки</h3>'+s.missed.map(id=>'<div class="entry"><b>'+word(id).display+'</b><span>'+word(id).r+'</span></div>').join(''):'<p>Все задания с первой попытки!</p>';
  root.innerHTML='<div class="result">'+mascot('yes')+'<h1>'+(s.kind?'Тренировка завершена!':state.done===lessons.length?'Все уроки пройдены!':'Урок пройден!')+'</h1><div class="prizes"><b>'+ic('bolt')+'+'+xp+' XP</b><b>'+ic('target')+Math.round(100*(state.correct-s.before)/Math.max(s.tries,1))+'%</b><b>'+ic('gem')+'+'+(s.kind?1:3)+'</b></div>'+(firstCompletion?peoplePrize(state.done):"")+report+(!s.kind&&unlocked()&&s.i===lessons.length-1?button('examInfo','К экзамену','primary wide')+button('quit','К карте','link'):button('quit','Продолжить','primary wide'))+(showThanks?thanksWidget():'')+'</div>';window.scrollTo(0,0)
 }
 function act(a){
@@ -523,7 +548,7 @@ function act(a){
  if(k==='exit')return popup('<h2>Выйти из урока?</h2><p>Этот урок придётся начать заново. Пройденные уроки сохранятся.</p>'+button('close','Продолжить','primary wide')+button('quit','Выйти','link'));
  if(k==='zoom'){
  const w=word(n);
- return popup('<div class="enlarged">'+art(w)+'<div class="between"><h2>'+w.u+'</h2>'+bookmark(w)+'</div><p class="def">'+w.r+'</p><p>'+example(w,0)+'</p><p>'+example(w,1)+'</p></div>')
+ return popup('<div class="enlarged">'+art(w)+'<div class="between"><h2>'+w.display+'</h2>'+bookmark(w)+'</div><p class="def">'+w.r+'</p><p>'+example(w,0)+'</p><p>'+example(w,1)+'</p>'+citation(w)+'</div>')
  }
  if(k==='star'){
  let add=!state.vySaved.includes(n);toggle(state.vySaved,n,add);save();
@@ -576,15 +601,7 @@ if(k in tabs){page=k;modal.close();if(k==='home')section=Math.min(sections.lengt
  case 'filter':{filter=v;document.querySelectorAll('.chip').forEach(el=>el.classList.toggle('selected',el.textContent===v));return fillDictionary()}
  case 'goal':document.querySelectorAll('.chip').forEach(el=>el.classList.toggle('selected',el.dataset.act===a));return;
  case 'apply':state.goal=Number($('.selected').dataset.act.split(':')[1]);state.name=$('#name').value.trim()||'Ученик';save();toast('Настройки сохранены');return;
- case 'sources':
-return popup('<h2>Вятские говоры</h2><p>Слова собраны по региональным публикациям и учебным материалам. В курсе встречаются также местные варианты произношения и разговорные слова. Примеры составлены для занятий.</p>'+[
- ['https://www.vyatsu.ru/special/main/detail.php?ID=24333','ВятГУ · Областной словарь вятских говоров'],
- ['https://infourok.ru/proekt-po-russkomu-yazyku-vyatskie-dialekty-7308455.html','Вятские диалекты · Учебный словарь'],
- ['https://vsesvoi43.ru/vyatskie-dialektnye-slova/','Все свои · Вятские диалектные слова'],
- ['https://www.epampa.yuniko.ru/kraeva/kolyamba3.html','Ирина Краева · Словарь вятского говора'],
- ['https://kirov24news.ru/vyatskie-govory-i-dialekty-kirovskoj-oblasti/','Киров24 · Словарь вятских слов'],
- ['https://www.ikirov.ru/news/15840-chto-takoe-vyatskiy-dialekt','iKirov · Вятский диалект']
- ].map(([url,label])=>'<p><a href="'+url+'" target="_blank" rel="noopener">'+label+'</a></p>').join(''));
+ case 'sources':return popup("<h2>Источники и пометы</h2><p>Реплики составлены для занятий. Даты относятся к записям в словарях. Место записи не ограничивает распространение слова. Ударения предварительные и могут различаться по районам.</p><p>СРНГ — «Словарь русских народных говоров». Номер листа в ссылке относится к PDF. РЭС — «Русский этимологический словарь» А. Е. Аникина.</p><p><a href=\"https://govori.vyatsu.ru/\" target=\"_blank\" rel=\"noopener\">Сетевой словарь ВятГУ</a> · <a href=\"https://www.vyatsu.ru/special/main/detail.php?ID=24333\" target=\"_blank\" rel=\"noopener\">Об областном словаре</a></p><p>В первоначальную подборку вошли также слова из новостных и учебных публикаций. Ссылки на словарные статьи и примеры приведены в 84 карточках. Для остальных 44 местный источник уточняется. Сплошная сверка по областному словарю ещё не завершена.</p>");
  }
 }
 const levels=[
@@ -617,7 +634,7 @@ function examStart(){
  'type','gap','context','usage','reverse','spell','choose','write',
  'usage','write','context','type','reverse','choose','write','context'];
  let queue=lessons.map((l,i)=>{
- let t=modes[i],pool=l.words;
+ let t=modes[i],pool=l.words.filter(w=>w.u!=='Чё ли чё');
  if(t==='picture'||t==='image')pool=pool.filter(x=>x.pic>=0);
  if(!pool.length){pool=l.words;t='choose'}
  return {w:shuffle(pool)[0],t,variant:Math.random()<.5?0:1}
@@ -636,7 +653,11 @@ function examFinish(s){
 }
 function examReview(r){
  if(!unlocked()||!r?.miss.length)return;
- const queue=r.miss.map(({id,t,variant})=>({w:word(id),t,variant}));
+ const queue=r.miss.filter(q=>word(q.id)).map(({id,t,variant})=>{
+  const w=word(id);
+  return {w,t:w.pic<0&&['picture','image'].includes(t)?'choose':t,variant}
+ });
+ if(!queue.length)return;
  session={kind:'errors',queue,items:queue.map(q=>q.w),total:queue.length,hits:0,combo:0,tries:0,before:state.correct,missed:[],review:[],reviewed:0,phase:'main',label:'Ошибки экзамена'};
  modal.close();nextQuestion()
 }
@@ -647,7 +668,7 @@ function showExamResult(which,justFinished=false){
  modal.close();session=null;scoreView=r;sharedFile=null;
  const passed=r.errors<=10;
  root.innerHTML='<main class="examPage"><div class="between">'+button('examBack','К курсу','link')+'<small>'+(which==='best'?'Лучший результат':'Последний результат')+'</small></div><section class="diploma '+(passed?'':'retry')+'"><small>Говоры Вятки · Экзамен</small>'+mascot(passed?'yes':'no',findLook(r.look)||activeLook())+'<h1>'+rankFor(r.errors)+'</h1><h2>'+examStatus(r)+'</h2><div class="scoreRow"><b>'+(r.total-r.errors)+' из '+r.total+' верно</b><b>'+examWords(r.errors)+'</b></div></section><div class="exportRow">'+button('examShare','Поделиться результатом','primary wide')+button('examPng','Скачать PNG','outline')+button('examCopy','Копировать текст','outline')+'</div><div id="shareNote" role="status"></div>'+
- (r.errors?'<details class="examErrors"><summary>Разбор ошибок · '+r.errors+'</summary>'+r.miss.map(({id,variant})=>{let w=word(id);return '<div><b>'+w.u+' — '+w.r+'</b><p>'+example(w,variant)+'</p></div>'}).join('')+'</details>'+button('examReview','Закрепить ошибки','outline wide'):'')+
+ (r.errors?'<details class="examErrors"><summary>Разбор ошибок · '+r.errors+'</summary>'+r.miss.map(({id,variant})=>{let w=word(id);if(!w)return '<div><b>'+(retiredWords[id]||'Карточка')+'</b><p>Слово из прежней версии курса</p></div>';return '<div><b>'+w.display+' — '+w.r+'</b><p>'+example(w,variant)+'</p></div>'}).join('')+'</details>'+(r.miss.some(q=>word(q.id))?button('examReview','Закрепить ошибки','outline wide'):''):'')+
  '<details class="examErrors"><summary>Звания по числу ошибок</summary>'+levelTable()+'</details>'+button('examInfo','Пройти ещё раз','link')+(justFinished?thanksWidget():'')+'</main>';
  window.scrollTo(0,0);
  prepareCard(r).then(file=>{if(scoreView===r)sharedFile=file}).catch(()=>{})
@@ -725,6 +746,6 @@ if(location.hash==='#people')page='people';
 render();
 const practiceLink=/^#tema-([1-9]|[12][0-9]|3[0-2])$/.exec(location.hash||'');
 if(practiceLink){
- history.replaceState(null,'',location.pathname+location.search);
+ try{history.replaceState(null,'',location.pathname+location.search)}catch{}
  start(null,'topic',Number(practiceLink[1])-1)
 }

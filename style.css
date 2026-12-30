@@ -371,3 +371,15 @@ a.launchTile:hover,a.launchTile:focus-visible{outline:2px solid #64adea}
 button.pRelated:hover{background:#eae0ff}
 .pPrize .pTile:nth-child(3){grid-column:1/-1;width:calc(50% - 6px);justify-self:center}
 @media(max-width:680px){.navAvatar{width:28px;height:28px}}
+
+.dial{margin:18px 0;border:1px solid #c6deda;background:#f2faf8;border-radius:16px;color:#23483f;overflow-wrap:anywhere}
+.dial>summary{cursor:pointer;font-size:1.04rem;line-height:1.45;font-weight:800;padding:16px;color:#126557}
+.dial>div{padding:0 18px 8px;line-height:1.52}
+.dial h3{margin:19px 0 4px;font-size:1.06rem}
+.dial p{margin:4px 0 14px;font-weight:500;line-height:1.52;color:#304c48}
+.dial a,.dialInfo a{color:#17665e;text-decoration:underline;text-underline-offset:3px}
+.dialInfo{font-size:.85rem;line-height:1.5;color:#516477;margin:10px 0;overflow-wrap:anywhere}
+.dialInfo>span{display:block;font-weight:750}
+.dialInfo p{font-size:inherit!important;margin:6px 0!important;line-height:inherit!important}
+.recheck{color:#93520d}
+.ventry summary b,.vday h3,.answer,.question h2{line-height:1.35}
